@@ -1,0 +1,2211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TermoΔtropic — Simulador termodinámico</title>
+<meta name="description" content="Aplicación interactiva para analizar la primera y segunda ley en un cilindro-émbolo con gas ideal.">
+
+<style>
+:root{--bg:#f4f2f8;--card:#fff;--ink:#292538;--mut:#706b7d;--accent:#7656b5;--soft:#e9e1f5;--line:#ded7e9;--hot:#c75e52;--cold:#397eae;--ok:#26734d;--warn:#a35c13;color-scheme:light}
+:root[data-theme="dark"]{--bg:#191722;--card:#252230;--ink:#f2eff8;--mut:#b8b2c5;--accent:#b49ae8;--soft:#3b334b;--line:#494254;--hot:#ee8b7d;--cold:#79b7e2;--ok:#7ec69c;--warn:#edb56c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.5 'Times New Roman',Times,serif}
+header,nav,main{max-width:1320px;margin:auto;padding:12px 20px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:16px}
+h1,h2,h3{font-family:'Times New Roman',Times,serif;margin:0 0 8px}
+h1{font-size:2.05rem;color:var(--accent);letter-spacing:-.01em}
+.logo-r{display:inline-block;width:.48em;height:.72em;vertical-align:-.035em;color:inherit}
+.logo-r svg{display:block;width:100%;height:100%;overflow:visible}
+h2{font-size:1.22rem;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:11px}
+h3{font-size:1.05rem;color:var(--accent)}
+p{margin:6px 0 10px}
+.sub{color:var(--mut);font-size:.9rem}
+.actions,nav{display:flex;gap:8px;flex-wrap:wrap}
+nav{padding-top:2px;padding-bottom:14px}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+button{cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+button:active{transform:translateY(1px)}
+button.primary,.tab.active{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+sub,sup{font-size:.74em;line-height:0}
+
+/* Grillas simétricas y alineadas en altura */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.stack-wrap{display:flex;flex-direction:column;gap:16px}
+
+/* Dashboard principal: 3 columnas proporcionadas con filas equilibradas */
+.dash-layout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.dash-col{display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px;min-width:0;height:100%}
+.dash-col>.card{height:100%}
+.dash-layout-invalid{grid-template-columns:minmax(0,1fr)!important;align-items:start}
+.dash-layout-invalid>.dash-col{display:block;height:auto}
+.dash-layout-invalid .card-inputs{width:100%;height:auto;box-sizing:border-box}
+.dash-layout-invalid .input-domain-banner{width:100%;margin:12px 0 14px}
+
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 17px;min-width:0;max-width:100%;overflow-wrap:anywhere;box-shadow:0 4px 16px #21143b0b;display:flex;flex-direction:column}
+.card-footer-note{margin-top:auto;padding-top:10px}
+
+.field{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 0}
+.field label{flex:1;line-height:1.25}
+.field input,.field select{width:46%;min-width:105px}
+.field small{display:block;color:var(--mut);font-size:.81rem}
+
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.metric{background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 65%,transparent);border-radius:11px;padding:9px 7px;min-width:0;overflow-wrap:anywhere;text-align:center}
+.metric b{display:block;font-size:clamp(.9rem,2.2vw,1.08rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;word-break:break-word;line-height:1.25}
+.metric span{font-size:.8rem;color:var(--mut);display:block;overflow-wrap:anywhere}
+
+.table-wrap{width:100%;overflow-x:auto}
+table{width:100%;max-width:100%;border-collapse:collapse;margin:6px 0;font-size:.93rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere;word-break:normal}
+th{color:var(--mut);font-weight:700}
+
+.nowrap-sym{white-space:nowrap}
+.notice{padding:11px 14px;border-radius:11px;background:var(--soft);margin:9px 0 2px;line-height:1.5;overflow-wrap:normal;word-break:normal}
+.input-domain-banner{display:block;width:100%;max-width:none;margin:0 0 14px;box-sizing:border-box;}
+section.card.notice.bad,.notice.bad{display:block!important;overflow-wrap:normal!important;word-break:normal!important;border:1px solid color-mix(in srgb,var(--hot) 65%,transparent);background:color-mix(in srgb,var(--hot) 11%,var(--card))}
+.notice.bad.input-domain-banner.hidden{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;}
+.notice.bad *{overflow-wrap:normal!important;word-break:normal!important}
+.notice.bad b,.notice.bad sub,.notice.bad .nowrap-sym{display:inline!important;white-space:nowrap!important}
+.notice sub,.notice sup{white-space:nowrap;font-size:.75em;line-height:0}
+.notice.good{border:1px solid var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card))}
+.notice.warn{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+.input-domain-notice{margin:10px 0 12px;padding:10px 12px;font-size:.91rem;line-height:1.45}
+.input-domain-notice .notice-title{display:flex;align-items:center;gap:7px;font-weight:700;margin-bottom:3px}
+.input-domain-notice p{margin:3px 0 6px}
+.input-domain-notice .link-btn{font-size:.9rem}
+.eq{overflow-x:auto;background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding:8px 11px;border-radius:9px;margin:7px 0;font-family:Georgia,serif;text-align:center}
+.eq.left{text-align:left}
+.muted{color:var(--mut)}
+
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--mut);font:12px 'Times New Roman',Times,serif}
+.chart .axis{fill:none;stroke:var(--mut);stroke-width:1.3}
+.chart .grid-line{stroke:var(--accent);stroke-width:.8;stroke-dasharray:3 4;opacity:.22}
+.chart .proj-line{stroke:var(--accent);stroke-width:1.2;stroke-dasharray:4 4;opacity:.55}
+.chart .curve{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.chart .dot-1{fill:var(--accent);stroke:var(--card);stroke-width:2.2}
+.chart .dot-2{fill:var(--hot);stroke:var(--card);stroke-width:2.2}
+.chart .state-tag{fill:var(--ink);font-weight:700;font-size:12.5px}
+
+.bar{height:9px;background:var(--bg);border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;border-radius:9px;min-width:3px;transition:width .25s ease}
+.bar .heat{background:var(--hot)}
+.bar .work{background:var(--ok)}
+.bar .internal{background:var(--accent)}
+.ebar-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ebar-title{display:inline-flex;align-items:center;gap:6px}
+.ebar-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.ebar-dot.heat{background:var(--hot)}
+.ebar-dot.work{background:var(--ok)}
+.ebar-dot.internal{background:var(--accent)}
+.ebar-note{font-size:.8rem;color:var(--mut);margin-top:2px}
+
+.hidden{display:none!important}
+.small{font-size:.84rem}
+.sim-stage{position:relative;max-width:440px;width:100%;margin:2px auto 10px;padding:4px 0}
+.sim-stage svg{display:block;width:100%;height:auto;overflow:visible}
+.heat-halo{filter:blur(15px);animation:heatHaloPulse 2.2s ease-in-out infinite;transition:opacity .12s linear}
+.heat-halo ellipse{transition:fill .14s linear}
+.heat-halo.in ellipse{fill:#f08846}
+.heat-halo.out ellipse{fill:#4fa3df}
+.heat-halo.none{opacity:0!important;animation:none}
+.gas-particle{opacity:.84}
+.sys-boundary{fill:none;stroke-width:2.4;stroke-dasharray:6 4;opacity:.96;transition:stroke .14s linear}
+.crystal-sheen{pointer-events:none;opacity:.52}
+.adiabatic-jacket{pointer-events:none;transition:opacity .16s ease}
+.piston-metal{fill:#8c8795;stroke:#625d69;stroke-width:2}
+.stop-pin{fill:var(--mut);stroke:var(--ink);stroke-width:1.2}
+.vec-label{font:700 13px 'Times New Roman',Times,serif;dominant-baseline:middle}
+.mini-pv-wrap{margin-top:9px;background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:11px;padding:7px 9px 6px;contain:layout paint style}
+.mini-pv-head{display:flex;flex-direction:column;align-items:flex-start;gap:1px;flex-wrap:nowrap;font-size:.8rem;color:var(--mut);margin-bottom:2px}
+.mini-pv-head b{color:var(--accent)}
+#miniPvInst{white-space:nowrap;max-width:100%;overflow:hidden;font-variant-numeric:tabular-nums}
+.mini-pv-svg{display:block;width:100%;height:auto}
+.mini-pv-svg text{fill:var(--mut);font:11px 'Times New Roman',Times,serif}
+.sim-controls{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-start;margin:8px 0 2px;width:100%}
+.sim-controls input[type=range]{flex:1 1 140px;width:100%;min-width:110px;margin:0;padding:0;accent-color:var(--accent)}
+.sim-controls button{padding:6px 10px}
+.sim-pct{min-width:44px;text-align:right;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;font-size:.92rem}
+.sim-readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;min-width:0}
+.sim-readout .metric{min-width:0;padding:8px 6px}
+.sim-readout .metric b{font-size:clamp(.88rem,2.2vw,1.04rem)}
+.state-pills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.state-pill{background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 65%,transparent);border-radius:10px;padding:8px 10px;font-size:.84rem;line-height:1.38}
+.state-pill b{color:var(--accent);display:block;margin-bottom:2px}
+.interp-box{background:var(--bg);border-left:3.5px solid var(--accent);border-radius:0 11px 11px 0;padding:10px 13px;margin:9px 0 4px;font-size:.92rem;line-height:1.46}
+.interp-box b{color:var(--accent)}
+@keyframes heatHaloPulse{0%,100%{opacity:.20;transform:scale(.97)}50%{opacity:.42;transform:scale(1.03)}}
+
+.state-compare th:not(:first-child),.state-compare td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.state-compare td:first-child{font-weight:700;color:var(--mut)}
+
+/* Estilos claros para Validación */
+.val-grid{display:grid;grid-template-columns:minmax(310px,.92fr) minmax(390px,1.28fr);gap:16px;align-items:stretch}
+.val-steps{background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:11px;padding:11px 13px;margin:8px 0 10px;font-size:.89rem}
+.val-steps ol{margin:5px 0 0;padding-left:18px}
+.val-steps li{margin:4px 0}
+.val-input{width:100%;min-width:100px;max-width:155px;padding:5px 8px;text-align:right;font-variant-numeric:tabular-nums;background:var(--bg);border-color:var(--accent)}
+.val-table th,.val-table td{overflow-wrap:normal;word-break:normal}
+.val-table th,.val-table td:nth-child(-n+5){white-space:nowrap}
+.val-table th:nth-child(3),.val-table td:nth-child(3),.val-table th:nth-child(4),.val-table td:nth-child(4),.val-table th:nth-child(5),.val-table td:nth-child(5){text-align:right;font-variant-numeric:tabular-nums}
+.badge-ok{color:var(--ok);font-weight:700}
+.badge-warn{color:var(--warn);font-weight:700}
+.badge-bad{color:var(--hot);font-weight:700}
+
+/* Ecuaciones: tarjetas de deducción limpia */
+.eq-step{background:var(--bg);border-left:3px solid var(--accent);border-radius:0 9px 9px 0;padding:8px 11px;margin:7px 0;font-size:.93rem}
+.eq-step b{color:var(--accent)}
+
+.sys-list{list-style:none;padding:0;margin:4px 0}
+.sys-list li{padding:8px 0;border-bottom:1px solid var(--line)}
+.sys-list li:last-child{border-bottom:none}
+.sys-list b{color:var(--accent)}
+.clean-list{padding-left:18px;margin:6px 0}
+.clean-list li{margin:7px 0}
+.limits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;list-style:none;padding:0;margin:6px 0}
+.limits-grid li{background:var(--bg);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:11px;padding:10px 12px;font-size:.92rem}
+.limits-grid li b{color:var(--accent);display:block;margin-bottom:2px}
+
+.link-btn{background:none;border:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;font-size:inherit}
+.link-btn:hover{opacity:.85}
+
+@media(max-width:1080px){
+ .dash-layout{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dash-col:nth-child(3){grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+ .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .val-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+@media(max-width:720px){
+ body{font-size:15.5px}
+ header,nav,main{padding-left:12px;padding-right:12px}
+ h1{font-size:1.65rem}
+ h2{font-size:1.12rem;padding-bottom:6px;margin-bottom:9px}
+ nav{gap:6px;padding-bottom:12px}
+ nav button.tab{padding:6px 9px;font-size:.9rem}
+ .dash-layout,.grid-2,.grid-3,.limits-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .stack-wrap{gap:12px}
+ .dash-col,.dash-col:nth-child(3){display:contents}
+ .card-inputs{order:1}
+ .card-sim{order:2}
+ .card-states{order:3}
+ .card-law1{order:4}
+ .card-law2{order:5}
+ .card-system{order:6}
+ .card{padding:13px 12px;border-radius:14px;overflow-wrap:normal;word-break:normal}
+ .field{align-items:flex-start;flex-direction:column;gap:3px;margin:6px 0}
+ .field input,.field select{width:100%}
+ .metrics,.sim-readout{gap:6px}
+ .metric{padding:8px 5px;border-radius:10px;overflow-wrap:normal}
+ .metric b{font-size:clamp(.78rem,2.65vw,.96rem);overflow-wrap:normal;word-break:normal;white-space:nowrap}
+ .state-pills{grid-template-columns:1fr 1fr;gap:6px}
+ .state-pill{padding:7px 8px;font-size:.8rem}
+ .eq{padding:7px 9px;font-size:.9rem}
+ .eq-step{padding:7px 9px;font-size:.88rem}
+ .val-steps{padding:9px 10px;font-size:.85rem}
+ .val-input{max-width:120px;min-width:78px;padding:5px 6px;font-size:.88rem}
+ .chart text{font-size:13px}
+ .chart .state-tag{font-size:13.5px}
+}
+
+@media(max-width:440px){
+ body{font-size:15px}
+ h1{font-size:1.52rem}
+ nav button.tab{padding:5px 8px;font-size:.85rem}
+ th,td{padding:6px 4px;font-size:.85rem}
+ .val-input{min-width:74px;max-width:106px}
+ .metric{padding:7px 4px}
+ .metric b{font-size:clamp(.74rem,2.75vw,.9rem)}
+ .state-pills{grid-template-columns:1fr}
+ .chart text{font-size:14px}
+ .chart .state-tag{font-size:14.5px}
+}
+input.reverted{border-color:var(--warn)!important;background:color-mix(in srgb,var(--warn) 9%,var(--card))}
+.revert-hint{font-size:.8rem;color:var(--warn);margin:2px 0 6px}
+
+</style>
+</head>
+<body>
+<header><div><h1>Te<span class="logo-r" aria-label="r"><svg viewBox="0 0 28 40" aria-hidden="true"><path d="M6 35V15 C6 8 11 5 17 7 C22 8 24 12 24 17" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>moΔt<span class="logo-r" aria-label="r"><svg viewBox="0 0 28 40" aria-hidden="true"><path d="M6 35V15 C6 8 11 5 17 7 C22 8 24 12 24 17" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>opic</h1><div class="sub" id="subtitle">Simulador de un sistema cerrado: cilindro-émbolo con gas ideal</div></div><div class="actions"><button id="langBtn">English</button><button id="themeBtn" aria-label="Cambiar tema">☾ / ☀</button></div></header>
+<nav id="nav" aria-label="Secciones"></nav>
+<main id="app" aria-live="polite"></main>
+<script>
+'use strict';
+// v34.6.13: evita sobrescribir V2/P2/T2 al editar n, unifica tolerancia n ≈ k a 1e-9, sincroniza el sombreado progresivo P–V en x = 0 y mejora aria-label de los gráficos SVG. // v34.6.12: sincroniza referencias de versión y cotas numéricas inferiores/superiores en la guía, evita solapamiento de etiquetas 1 y 2 en diagramas SVG, envuelve tablas complementarias en .table-wrap, añade aria-pressed en controles de simulación y gestiona foco accesible al navegar entre pestañas. // v34.6.11: unifica la distribución y contenido de la tarjeta «Entradas del modelo» en estado inválido entre Simulador, Diagramas y Ecuaciones (ancho completo, subtítulo, botón y nota de convención). // v34.6.10: al invalidar entradas, el simulador adopta una tarjeta única de ancho completo y coloca la alerta dentro de Entradas del modelo, igual que la vista de Diagramas. v34.6.9: la clase hidden prevalece explícitamente sobre .notice.bad!important y colapsa el espacio del banner vacío. v34.6.8: se corrige la especificidad CSS para ocultar completamente la alerta cuando las entradas son válidas. v34.6.7: alerta de dominio alineada a todo el contenido y compartida entre Simulador y Validación. v34.6.6: accesibilidad de pestañas y campos, diagnóstico termodinámico independiente y ayudas contextuales. Base v34.6.5: corrección de ejes SVG, especificidad móvil, renderizado incremental sin pérdida de foco, velocidad constante, tolerancia cerca de cero, coma decimal, ΔS sin duplicar y formato híbrido de cifras significativas.
+const $=id=>document.getElementById(id);
+let lang='es',tab=0,theme=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light',simProgress=0,simRaf=null;
+document.documentElement.dataset.theme=theme;
+const gases={
+ air:{name:['Aire','Air'],R:0.287,k:1.4},
+ n2:{name:['Nitrógeno','Nitrogen'],R:0.2968,k:1.4},
+ co2:{name:['Dióxido de carbono','Carbon dioxide'],R:0.1889,k:1.289},
+ he:{name:['Helio','Helium'],R:2.0769,k:1.667},
+ ar:{name:['Argón','Argon'],R:0.2081,k:1.667},
+ custom:{name:['Gas ideal general (personalizado)','General ideal gas (custom)'],R:0.287,k:1.4}
+};
+const endOptions={T:['V','P'],P:['V','T'],V:['T','P'],n:['V','P','T'],A:['V','P','T']};
+const numericInputKeys=new Set(['R','k','m','P1','T1','V2','P2','T2','n','Tb']);
+const defaultState=()=>({gas:'air',R:0.287,k:1.4,process:'T',endBy:'V',m:1,P1:500,T1:300,V2:0.861,P2:100,T2:300,n:1.3,Tb:400});
+const S=defaultState();
+
+let bootSeed = Math.floor(Math.random() * 100000);
+function hashStateKey(d, extraTag='') {
+ const str = [
+  bootSeed, extraTag, lang, d.process, d.endBy, S.gas,
+  Number(d.m).toFixed(4), Number(d.R).toFixed(4), Number(d.k).toFixed(4),
+  Number(d.P1).toFixed(3), Number(d.T1).toFixed(3),
+  Number(d.V2).toFixed(5), Number(d.P2).toFixed(3), Number(d.T2).toFixed(3),
+  Number(S.n).toFixed(4), Number(S.Tb).toFixed(3)
+ ].join('|');
+ let h = 2166136261;
+ for (let i = 0; i < str.length; i++) {
+  h ^= str.charCodeAt(i);
+  h = Math.imul(h, 16777619);
+ }
+ return (h >>> 0);
+}
+function pickVariant(list, d, salt=0) {
+ const idx = (hashStateKey(d, String(salt)) % list.length);
+ return list[idx];
+}
+
+// Casos de prueba con valores fijos calculados a mano (independientes del código de simulación)
+const valPresets={
+ custom:{
+  label:['Ejercicio propio (ingresar tus datos y tus cálculos a mano)','Custom exercise (enter your own inputs & hand calculations)'],
+  data:null,
+  hand:{W:'',Q:'',dU:'',dH:'',dS:'',Sgen:''},
+  steps:null
+ },
+ iso:{
+  label:['Ejemplo guiado 1: Expansión isotérmica (Aire, 500 → 100 kPa)','Guided example 1: Isothermal expansion (Air, 500 → 100 kPa)'],
+  data:{gas:'air',R:0.287,k:1.4,process:'T',endBy:'P',m:1,P1:500,T1:300,P2:100,V2:0.861,T2:300,n:1.3,Tb:400},
+  hand:{W:'138.57',Q:'138.57',dU:'0',dH:'0',dS:'0.4619',Sgen:'0.1155'},
+  steps:[
+   [
+    'V<sub>1</sub> = mRT<sub>1</sub>/P<sub>1</sub> = (1)(0,287)(300)/500 = 0,1722 m<sup>3</sup>; &nbsp; V<sub>2</sub> = P<sub>1</sub>V<sub>1</sub>/P<sub>2</sub> = 0,8610 m<sup>3</sup>',
+    'W = mRT<sub>1</sub> ln(V<sub>2</sub>/V<sub>1</sub>) = (1)(0,287)(300) ln(5) = 138,57 kJ',
+    'Como T<sub>2</sub> = T<sub>1</sub>: ΔU = 0 kJ, &nbsp; ΔH = 0 kJ &nbsp;⇒&nbsp; Q = W = 138,57 kJ',
+    'ΔS = mR ln(V<sub>2</sub>/V<sub>1</sub>) = 0,4619 kJ/K; &nbsp; S<sub>gen</sub> = 0,4619 − 138,57/400 = 0,1155 kJ/K'
+   ],
+   [
+    'V<sub>1</sub> = mRT<sub>1</sub>/P<sub>1</sub> = (1)(0.287)(300)/500 = 0.1722 m<sup>3</sup>; &nbsp; V<sub>2</sub> = P<sub>1</sub>V<sub>1</sub>/P<sub>2</sub> = 0.8610 m<sup>3</sup>',
+    'W = mRT<sub>1</sub> ln(V<sub>2</sub>/V<sub>1</sub>) = (1)(0.287)(300) ln(5) = 138.57 kJ',
+    'Since T<sub>2</sub> = T<sub>1</sub>: ΔU = 0 kJ, &nbsp; ΔH = 0 kJ &nbsp;⇒&nbsp; Q = W = 138.57 kJ',
+    'ΔS = mR ln(V<sub>2</sub>/V<sub>1</sub>) = 0.4619 kJ/K; &nbsp; S<sub>gen</sub> = 0.4619 − 138.57/400 = 0.1155 kJ/K'
+   ]
+  ]
+ },
+ poly:{
+  label:['Ejemplo guiado 2: Compresión politrópica (Aire, n = 1,3)','Guided example 2: Polytropic compression (Air, n = 1.3)'],
+  data:{gas:'air',R:0.287,k:1.4,process:'n',endBy:'P',m:1,P1:100,T1:300,P2:500,V2:0.24965,T2:434.93,n:1.3,Tb:300},
+  hand:{W:'-129.08',Q:'-32.27',dU:'96.81',dH:'135.54',dS:'-0.0888',Sgen:'0.0187'},
+  steps:[
+   [
+    'V<sub>1</sub> = 0,8610 m<sup>3</sup>; &nbsp; V<sub>2</sub> = V<sub>1</sub>(P<sub>1</sub>/P<sub>2</sub>)<sup>1/1,3</sup> = 0,2497 m<sup>3</sup>; &nbsp; T<sub>2</sub> = P<sub>2</sub>V<sub>2</sub>/(mR) = 434,93 K',
+    'W = mR(T<sub>2</sub> − T<sub>1</sub>)/(1 − n) = (1)(0,287)(434,93 − 300)/(−0,3) = −129,08 kJ',
+    'ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>) = 96,81 kJ; &nbsp; ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>) = 135,54 kJ; &nbsp; Q = ΔU + W = −32,27 kJ',
+    'ΔS = m[c<sub>v</sub> ln(T<sub>2</sub>/T<sub>1</sub>) + R ln(V<sub>2</sub>/V<sub>1</sub>)] = −0,0888 kJ/K; &nbsp; S<sub>gen</sub> = −0,0888 − (−32,27/300) = 0,0187 kJ/K'
+   ],
+   [
+    'V<sub>1</sub> = 0.8610 m<sup>3</sup>; &nbsp; V<sub>2</sub> = V<sub>1</sub>(P<sub>1</sub>/P<sub>2</sub>)<sup>1/1.3</sup> = 0.2497 m<sup>3</sup>; &nbsp; T<sub>2</sub> = P<sub>2</sub>V<sub>2</sub>/(mR) = 434.93 K',
+    'W = mR(T<sub>2</sub> − T<sub>1</sub>)/(1 − n) = (1)(0.287)(434.93 − 300)/(−0.3) = −129.08 kJ',
+    'ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>) = 96.81 kJ; &nbsp; ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>) = 135.54 kJ; &nbsp; Q = ΔU + W = −32.27 kJ',
+    'ΔS = m[c<sub>v</sub> ln(T<sub>2</sub>/T<sub>1</sub>) + R ln(V<sub>2</sub>/V<sub>1</sub>)] = −0.0888 kJ/K; &nbsp; S<sub>gen</sub> = −0.0888 − (−32.27/300) = 0.0187 kJ/K'
+   ]
+  ]
+ },
+ adia:{
+  label:['Ejemplo guiado 3: Expansión adiabática reversible (Q = 0)','Guided example 3: Reversible adiabatic expansion (Q = 0)'],
+  data:{gas:'air',R:0.287,k:1.4,process:'A',endBy:'P',m:1,P1:600,T1:450,P2:150,V2:0.57941,T2:302.83,n:1.4,Tb:300},
+  hand:{W:'105.60',Q:'0',dU:'-105.60',dH:'-147.83',dS:'0',Sgen:'0'},
+  steps:[
+   [
+    'V<sub>1</sub> = 0,2153 m<sup>3</sup>; &nbsp; V<sub>2</sub> = V<sub>1</sub>(600/150)<sup>1/1,4</sup> = 0,5794 m<sup>3</sup>; &nbsp; T<sub>2</sub> = 450(150/600)<sup>0,4/1,4</sup> = 302,83 K',
+    'Q = 0 kJ; &nbsp; ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>) = (1)(0,7175)(302,83 − 450) = −105,60 kJ',
+    'W = −ΔU = 105,60 kJ; &nbsp; ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>) = (1)(1,0045)(−147,17) = −147,83 kJ',
+    'Proceso isoentrópico reversible: ΔS = 0 kJ/K, &nbsp; S<sub>gen</sub> = 0 kJ/K'
+   ],
+   [
+    'V<sub>1</sub> = 0.2153 m<sup>3</sup>; &nbsp; V<sub>2</sub> = V<sub>1</sub>(600/150)<sup>1/1.4</sup> = 0.5794 m<sup>3</sup>; &nbsp; T<sub>2</sub> = 450(150/600)<sup>0.4/1.4</sup> = 302.83 K',
+    'Q = 0 kJ; &nbsp; ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>) = (1)(0.7175)(302.83 − 450) = −105.60 kJ',
+    'W = −ΔU = 105.60 kJ; &nbsp; ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>) = (1)(1.0045)(−147.17) = −147.83 kJ',
+    'Reversible isentropic process: ΔS = 0 kJ/K, &nbsp; S<sub>gen</sub> = 0 kJ/K'
+   ]
+  ]
+ },
+ isob:{
+  label:['Ejemplo guiado 4: Calentamiento isobárico (N₂, 300 → 600 K)','Guided example 4: Isobaric heating (N₂, 300 → 600 K)'],
+  data:{gas:'n2',R:0.2968,k:1.4,process:'P',endBy:'T',m:1.5,P1:250,T1:300,P2:250,V2:1.06848,T2:600,n:1.4,Tb:650},
+  hand:{W:'133.56',Q:'467.46',dU:'333.90',dH:'467.46',dS:'1.0801',Sgen:'0.3609'},
+  steps:[
+   [
+    'V<sub>1</sub> = (1,5)(0,2968)(300)/250 = 0,5342 m<sup>3</sup>; &nbsp; V<sub>2</sub> = V<sub>1</sub>(T<sub>2</sub>/T<sub>1</sub>) = 1,0685 m<sup>3</sup>',
+    'W = P(V<sub>2</sub> − V<sub>1</sub>) = 250(1,0685 − 0,5342) = 133,56 kJ',
+    'ΔU = mc<sub>v</sub>ΔT = (1,5)(0,742)(300) = 333,90 kJ; &nbsp; Q = ΔH = mc<sub>p</sub>ΔT = 467,46 kJ',
+    'ΔS = mc<sub>p</sub> ln(T<sub>2</sub>/T<sub>1</sub>) = (1,5)(1,0388) ln(2) = 1,0801 kJ/K; &nbsp; S<sub>gen</sub> = 1,0801 − 467,46/650 = 0,3609 kJ/K'
+   ],
+   [
+    'V<sub>1</sub> = (1.5)(0.2968)(300)/250 = 0.5342 m<sup>3</sup>; &nbsp; V<sub>2</sub> = V<sub>1</sub>(T<sub>2</sub>/T<sub>1</sub>) = 1.0685 m<sup>3</sup>',
+    'W = P(V<sub>2</sub> − V<sub>1</sub>) = 250(1.0685 − 0.5342) = 133.56 kJ',
+    'ΔU = mc<sub>v</sub>ΔT = (1.5)(0.742)(300) = 333.90 kJ; &nbsp; Q = ΔH = mc<sub>p</sub>ΔT = 467.46 kJ',
+    'ΔS = mc<sub>p</sub> ln(T<sub>2</sub>/T<sub>1</sub>) = (1.5)(1.0388) ln(2) = 1.0801 kJ/K; &nbsp; S<sub>gen</sub> = 1.0801 − 467.46/650 = 0.3609 kJ/K'
+   ]
+  ]
+ }
+};
+let valPreset='custom';
+const VRef={W:'',Q:'',dU:'',dH:'',dS:'',Sgen:'',P2:'',V2:'',T2:''};
+
+const tr=(es,en)=>lang==='es'?es:en;
+
+// Parseo numérico estricto compatible con coma decimal (105,60) y punto decimal (105.60)
+function parseLocaleNumber(raw){
+ const s=String(raw??'').trim().replace(/\s+/g,'').replace(/,/g,'.');
+ if(s===''||!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s))return NaN;
+ const num=Number(s);
+ return Number.isFinite(num)?num:NaN;
+}
+
+// Formato híbrido: decimales normales para |x| >= 1 (sin notación científica) y cifras significativas para 0 < |x| < 1
+function fmt(x,d=4){
+ if(!Number.isFinite(x))return '—';
+ if(x===0||Math.abs(x)<1e-14)return '0';
+ const ax=Math.abs(x);
+ if(ax>=1)return String(Number(x.toFixed(d)));
+ const sig=Math.max(3,d);
+ const mag=Math.floor(Math.log10(ax));
+ const decNeeded=Math.min(10,Math.max(d,sig-1-mag));
+ return String(Number(x.toFixed(decNeeded)));
+}
+
+// Formato con resolución extra cerca de un umbral crítico (ej. n ≈ 1 o k ≈ 1) para evitar (1 − 1)
+function fmtThresh(x,d=3,ref=1){
+ if(!Number.isFinite(x))return '—';
+ const diff=Math.abs(x-ref);
+ if(diff>0&&diff<Math.pow(10,-d)){
+  const mag=Math.floor(Math.log10(diff));
+  const decNeeded=Math.min(10,Math.max(d,3-1-mag));
+  return String(Number(x.toFixed(decNeeded)));
+ }
+ return fmt(x,d);
+}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function syncThemeBtn(){const b=$('themeBtn');if(b){b.textContent=theme==='dark'?'☀':'☾';b.setAttribute('aria-label',tr('Cambiar tema','Change theme'));b.setAttribute('aria-pressed',String(theme==='dark'))}}
+
+// Tinte térmico dinámico del gas, moléculas y frontera según la temperatura instantánea T
+function lerpRgb(c1,c2,t){
+ const u=Math.max(0,Math.min(1,t));
+ const r=Math.round(c1[0]+(c2[0]-c1[0])*u);
+ const g=Math.round(c1[1]+(c2[1]-c1[1])*u);
+ const b=Math.round(c1[2]+(c2[2]-c1[2])*u);
+ return `rgb(${r},${g},${b})`;
+}
+function lerpRgbArr(c1,c2,t){
+ const u=Math.max(0,Math.min(1,t));
+ return [
+  Math.round(c1[0]+(c2[0]-c1[0])*u),
+  Math.round(c1[1]+(c2[1]-c1[1])*u),
+  Math.round(c1[2]+(c2[2]-c1[2])*u)
+ ];
+}
+function getThermalPalette(T){
+ const cold1=[95,168,224],cold2=[57,126,174],coldDot=[62,152,214],coldBorder=[28,122,192];
+ const mid1=[185,167,223],mid2=[140,121,186],midDot=[145,118,198],midBorder=[124,90,188];
+ const hot1=[236,134,104],hot2=[199,94,82],hotDot=[222,96,76],hotBorder=[212,64,48];
+ if(T<300){
+  const t=Math.min(1,(300-T)/160);
+  const borderRgb=lerpRgbArr(midBorder,coldBorder,t);
+  return {
+   c1:lerpRgb(mid1,cold1,t),
+   c2:lerpRgb(mid2,cold2,t),
+   op1:(0.30+0.12*t).toFixed(2),
+   op2:(0.10+0.08*t).toFixed(2),
+   dot:lerpRgb(midDot,coldDot,t),
+   borderRgb,
+   border:`rgb(${borderRgb[0]},${borderRgb[1]},${borderRgb[2]})`
+  };
+ }else{
+  const t=Math.min(1,(T-300)/320);
+  const borderRgb=lerpRgbArr(midBorder,hotBorder,t);
+  return {
+   c1:lerpRgb(mid1,hot1,t),
+   c2:lerpRgb(mid2,hot2,t),
+   op1:(0.30+0.14*t).toFixed(2),
+   op2:(0.10+0.08*t).toFixed(2),
+   dot:lerpRgb(midDot,hotDot,t),
+   borderRgb,
+   border:`rgb(${borderRgb[0]},${borderRgb[1]},${borderRgb[2]})`
+  };
+ }
+}
+function getSyncedThermalColor(pal,hasHeat,qSign,qFrac,T){
+ if(!hasHeat)return pal.border;
+ const prog=Math.sqrt(Math.max(0,Math.min(1,qFrac)));
+ if(qSign>=0){
+  const warmTarget=lerpRgbArr([240,136,70],[226,82,58],Math.max(0,Math.min(1,(T-300)/320)));
+  return lerpRgb(pal.borderRgb,warmTarget,0.45+0.55*prog);
+ }else{
+  const coolTarget=lerpRgbArr([79,163,223],[32,124,202],Math.max(0,Math.min(1,(300-T)/180)));
+  return lerpRgb(pal.borderRgb,coolTarget,0.45+0.55*prog);
+ }
+}
+
+// Estado continuo de las moléculas con intercambio de velocidad al chocar con el émbolo y dispersión angular
+const simChamber={topY:138,prevTopY:138,temp:300,fluxDir:0,dashPhase:0};
+const molecules=Array.from({length:24},(_,idx)=>{
+ const ang=(idx*2.39996)%(Math.PI*2);
+ const spd=58+(idx%5)*14;
+ return {
+  x:112+((idx*43)%116),
+  y:150+((idx*31)%95),
+  vx:Math.cos(ang)*spd,
+  vy:Math.sin(ang)*spd,
+  hitFlash:0
+ };
+});
+function scatterDirection(vx,vy,jitterRad,minVyAbs=16,forceSpd=null){
+ const spd=forceSpd!==null?forceSpd:(Math.hypot(vx,vy)||60);
+ let ang=Math.atan2(vy,vx)+(Math.random()-0.5)*2*jitterRad;
+ let nx=Math.cos(ang)*spd;
+ let ny=Math.sin(ang)*spd;
+ if(Math.abs(ny)<minVyAbs){
+  const signY=ny!==0?Math.sign(ny):(Math.random()<0.5?-1:1);
+  ny=signY*Math.min(spd*0.84,minVyAbs+Math.random()*18);
+  const signX=nx!==0?Math.sign(nx):(Math.random()<0.5?-1:1);
+  nx=signX*Math.sqrt(Math.max(4,spd*spd-ny*ny));
+ }
+ if(Math.abs(nx)<14){
+  const signX=nx!==0?Math.sign(nx):(Math.random()<0.5?-1:1);
+  nx=signX*Math.min(spd*0.84,14+Math.random()*16);
+  const signY=ny!==0?Math.sign(ny):1;
+  ny=signY*Math.sqrt(Math.max(4,spd*spd-nx*nx));
+ }
+ return [nx,ny];
+}
+let lastMolTime=null,molRaf=null;
+function stopMoleculeLoop(){
+ if(molRaf!==null){cancelAnimationFrame(molRaf);molRaf=null}
+ lastMolTime=null;
+}
+function startMoleculeLoop(){
+ if(molRaf!==null||tab!==0||document.hidden||!$('gasParticles'))return;
+ lastMolTime=null;
+ molRaf=requestAnimationFrame(moleculeLoop);
+}
+function moleculeLoop(now){
+ if(tab!==0||document.hidden){molRaf=null;lastMolTime=null;return}
+ const g=$('gasParticles');
+ if(!g){molRaf=null;lastMolTime=null;return}
+ if(lastMolTime!==null){
+  const dt=Math.min(0.05,(now-lastMolTime)/1000);
+  const tRatio=Math.max(0.05,simChamber.temp/300);
+  const thermalScale=Math.max(0.35,Math.min(3.6,Math.pow(tRatio,0.62)));
+  const jitterBoost=Math.max(0.5,Math.min(2.2,Math.sqrt(tRatio)));
+  const pistonVy=dt>1e-5?(simChamber.topY-simChamber.prevTopY)/dt:0;
+  const xMin=109,xMax=231,yMin=Math.min(250,simChamber.topY+5),yMax=254;
+  const circles=g.children;
+  for(let j=0;j<molecules.length;j++){
+   const m=molecules[j];
+   const curVx=m.vx*thermalScale;
+   const curVy=m.vy*thermalScale;
+   let nx=m.x+curVx*dt;
+   let ny=m.y+curVy*dt;
+   let nvx=curVx;
+   let nvy=curVy;
+   let collidedPiston=false;
+   [nvx,nvy]=scatterDirection(nvx,nvy,0.065*jitterBoost*Math.min(1,dt*35),16*jitterBoost);
+   if(nx<xMin){
+    nx=xMin;
+    [nvx,nvy]=scatterDirection(Math.abs(nvx),nvy,0.32*jitterBoost,16*jitterBoost);
+    nvx=Math.abs(nvx);
+   }else if(nx>xMax){
+    nx=xMax;
+    [nvx,nvy]=scatterDirection(-Math.abs(nvx),nvy,0.32*jitterBoost,16*jitterBoost);
+    nvx=-Math.abs(nvx);
+   }
+   if(ny<yMin){
+    ny=yMin;
+    const curSpd=Math.hypot(nvx,nvy)||60;
+    const pistonKick=Math.max(-0.35,Math.min(0.45,pistonVy*0.012));
+    const impactSpd=Math.max(18,Math.min(340,curSpd*(1+pistonKick)));
+    let reboundVy=2*pistonVy-nvy;
+    if(reboundVy<18)reboundVy=18+Math.random()*25;
+    [nvx,nvy]=scatterDirection(nvx,reboundVy,0.38*jitterBoost,18*jitterBoost,impactSpd);
+    if(nvy<16)nvy=16+Math.random()*22;
+    collidedPiston=true;
+   }else if(ny>yMax){
+    ny=yMax;
+    [nvx,nvy]=scatterDirection(nvx,-Math.abs(nvy),0.32*jitterBoost,16*jitterBoost);
+    nvy=-Math.abs(nvy);
+   }
+   const spdSq=nvx*nvx+nvy*nvy;
+   const targetSpd=Math.max(18,Math.min(340,Math.hypot(m.vx,m.vy)*thermalScale));
+   const curSpd=Math.sqrt(spdSq)||1;
+   const blend=collidedPiston?0.06:0.05;
+   const adjSpd=curSpd+(targetSpd-curSpd)*blend;
+   const scale=adjSpd/curSpd;
+   nvx*=scale;
+   nvy*=scale;
+   m.x=nx;
+   m.y=ny;
+   m.vx=nvx/thermalScale;
+   m.vy=nvy/thermalScale;
+   if(collidedPiston)m.hitFlash=1;
+   else if(m.hitFlash>0)m.hitFlash=Math.max(0,m.hitFlash-dt*3.5);
+   if(circles&&circles[j]){
+    circles[j].setAttribute('cx',m.x.toFixed(1));
+    circles[j].setAttribute('cy',m.y.toFixed(1));
+    const spdRatio=Math.max(0.75,Math.min(1.45,adjSpd/Math.max(18,targetSpd)));
+    const rT=3.1*spdRatio+m.hitFlash*0.45;m.r=m.r===undefined?rT:m.r+(rT-m.r)*Math.min(1,dt*12);circles[j].setAttribute('r',m.r.toFixed(2));
+   }
+  }
+  const sb=$('systemBoundary');
+  if(sb){
+   const dir=simChamber.fluxDir!==0?simChamber.fluxDir:1;
+   simChamber.dashPhase=(simChamber.dashPhase-dir*dt*14)%40;
+   sb.setAttribute('stroke-dashoffset',simChamber.dashPhase.toFixed(2));
+  }
+  simChamber.prevTopY=simChamber.topY;
+ }
+ lastMolTime=now;
+ molRaf=requestAnimationFrame(moleculeLoop);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopMoleculeLoop();
+ else startMoleculeLoop();
+});
+
+function getAllowedEndOptions(proc=S.process,nVal=Number(S.n)){
+ const base=endOptions[proc]||['V'];
+ if(proc==='n'&&Number.isFinite(nVal)){
+  if(Math.abs(nVal)<1e-9)return base.filter(x=>x!=='P');
+  if(Math.abs(nVal-1)<1e-9)return base.filter(x=>x!=='T');
+ }
+ return base;
+}
+function calculate(){
+ const m=Number(S.m),R=Number(S.R),k=Number(S.k),P1=Number(S.P1),T1=Number(S.T1),Tb=Number(S.Tb),n=Number(S.n);
+ const process=S.process,allowed=getAllowedEndOptions(process,n),endBy=allowed.includes(S.endBy)?S.endBy:allowed[0];
+ S.endBy=endBy;
+ const isAdiabaticLimit=process==='A'||(process==='n'&&Number.isFinite(n)&&Number.isFinite(k)&&Math.abs(n-k)<1e-9);
+ let extraValid=true,errorReason='';
+
+ if(!([m,R,k,P1,T1].every(Number.isFinite)&&m>0&&R>0&&P1>0&&T1>0)){
+  extraValid=false;
+  errorReason=tr('Todos los datos iniciales (masa&nbsp;<b>m</b>,&nbsp;<b>R</b>,&nbsp;<span class="nowrap-sym"><b>P<sub>1</sub></b></span>&nbsp;y&nbsp;<span class="nowrap-sym"><b>T<sub>1</sub></b></span>) deben ser números reales estrictamente mayores que 0 (temperatura en Kelvin y presión absoluta).','All initial inputs (mass m, R, P<sub>1</sub>, and T<sub>1</sub>) must be real numbers strictly greater than 0 (Kelvin scale and absolute pressure).');
+ }else if(!(k>1&&k<=5)){
+  extraValid=false;
+  errorReason=tr('En este simulador se admite 1 < k ≤ 5 como rango numérico implementado (ej. k = 1,4 para aire; 1,667 para gases monoatómicos). El límite superior 5 es una restricción de esta aplicación, no una ley universal; c<sub>v</sub> = R/(k − 1).','This simulator implements the numerical range 1 < k ≤ 5 (e.g., k = 1.4 for air; 1.667 for monatomic gases). The upper limit 5 is an application constraint, not a universal law; c<sub>v</sub> = R/(k − 1).');
+ }else if(!isAdiabaticLimit&&(!Number.isFinite(Tb)||!(Tb>0))){
+  extraValid=false;
+  errorReason=tr('La temperatura de frontera T<sub>b</sub> debe ser estrictamente mayor que 0 K (escala absoluta).','Boundary temperature T<sub>b</sub> must be strictly greater than 0 K (absolute scale).');
+ }else if(endBy==='V'&&(!Number.isFinite(Number(S.V2))||!(Number(S.V2)>0))){
+  extraValid=false;
+  errorReason=tr('El volumen final V<sub>2</sub> debe ser estrictamente mayor que 0 m<sup>3</sup>.','Final volume V<sub>2</sub> must be strictly greater than 0 m<sup>3</sup>.');
+ }else if(endBy==='P'&&(!Number.isFinite(Number(S.P2))||!(Number(S.P2)>0))){
+  extraValid=false;
+  errorReason=tr('La presión final P<sub>2</sub> debe ser estrictamente mayor que 0 kPa (presión absoluta).','Final pressure P<sub>2</sub> must be strictly greater than 0 kPa (absolute pressure).');
+ }else if(endBy==='T'&&(!Number.isFinite(Number(S.T2))||!(Number(S.T2)>0))){
+  extraValid=false;
+  errorReason=tr('La temperatura final T<sub>2</sub> debe ser estrictamente mayor que 0 K (escala absoluta).','Final temperature T<sub>2</sub> must be strictly greater than 0 K (absolute scale).');
+ }else if(process==='n'&&(!Number.isFinite(n)||Math.abs(n)>1e4)){
+  extraValid=false;
+  errorReason=tr('El índice politrópico n debe ser un número finito dentro de |n| ≤ 10<sup>4</sup>. El límite es numérico: puedes explorar valores altos dentro de ese rango; si lo superas, la aplicación detiene el cálculo y lo indica.','Polytropic index n must be a finite number within |n| ≤ 10<sup>4</sup>. This is a numerical limit: you can explore large values within the range; above it, the app stops the calculation and reports the reason.');
+ }
+
+ const cv=extraValid?R/(k-1):0,cp=cv+R,v1=extraValid?R*T1/P1:0,V1=m*v1;
+ let V2=NaN,v2=NaN,T2=NaN,P2=NaN,W=NaN;
+
+ if(extraValid){
+  if(process==='T'){
+   T2=T1;
+   if(endBy==='V'){V2=Number(S.V2);v2=V2/m;P2=R*T2/v2}
+   else{P2=Number(S.P2);v2=R*T2/P2;V2=m*v2}
+   W=m*R*T1*Math.log(v2/v1);
+  }else if(process==='P'){
+   P2=P1;
+   if(endBy==='V'){V2=Number(S.V2);v2=V2/m;T2=P2*v2/R}
+   else{T2=Number(S.T2);v2=R*T2/P2;V2=m*v2}
+   W=P1*(V2-V1);
+  }else if(process==='V'){
+   V2=V1;v2=v1;
+   if(endBy==='T'){T2=Number(S.T2);P2=R*T2/v1}
+   else{P2=Number(S.P2);T2=P2*v1/R}
+   W=0;
+  }else if(process==='A'){
+   if(endBy==='V'){V2=Number(S.V2);v2=V2/m;T2=T1*Math.pow(v1/v2,k-1);P2=P1*Math.pow(v1/v2,k)}
+   else if(endBy==='P'){P2=Number(S.P2);v2=v1*Math.pow(P1/P2,1/k);V2=m*v2;T2=T1*Math.pow(P2/P1,(k-1)/k)}
+   else{T2=Number(S.T2);v2=v1*Math.pow(T1/T2,1/(k-1));V2=m*v2;P2=P1*Math.pow(T2/T1,k/(k-1))}
+   W=m*cv*(T1-T2);
+  }else{
+   if(endBy==='V'){
+    V2=Number(S.V2);v2=V2/m;T2=T1*Math.pow(v2/v1,1-n);P2=R*T2/v2;
+   }else if(endBy==='P'){
+    P2=Number(S.P2);
+    if(Math.abs(n)<1e-9){
+     extraValid=false;
+     errorReason=tr('Límite politrópico (n = 0): con n = 0 la presión es constante (proceso isobárico); selecciona V<sub>2</sub> o T<sub>2</sub> como dato final.','Polytropic limit (n = 0): with n = 0 pressure is constant (isobaric process); select V<sub>2</sub> or T<sub>2</sub> as the final property.');
+    }else{
+     v2=v1*Math.pow(P1/P2,1/n);V2=m*v2;T2=P2*v2/R;
+    }
+   }else{
+    T2=Number(S.T2);
+    if(Math.abs(n-1)<1e-9){
+     extraValid=false;
+     errorReason=tr('Límite politrópico (n ≈ 1): con n = 1 la temperatura es constante (proceso isotérmico) y T<sub>2</sub> no determina un volumen único; elige V<sub>2</sub> o P<sub>2</sub> como dato final.','Polytropic limit (n ≈ 1): at n = 1 temperature is constant (isothermal process) and T<sub>2</sub> does not uniquely fix volume; choose V<sub>2</sub> or P<sub>2</sub> as the final property.');
+    }else{
+     v2=v1*Math.pow(T2/T1,1/(1-n));V2=m*v2;P2=R*T2/v2;
+    }
+   }
+   if(extraValid){
+    if(Math.abs(n-k)<1e-9){
+     if(endBy==='V'){T2=T1*Math.pow(v1/v2,k-1);P2=P1*Math.pow(v1/v2,k)}
+     else if(endBy==='P'){v2=v1*Math.pow(P1/P2,1/k);V2=m*v2;T2=T1*Math.pow(P2/P1,(k-1)/k)}
+     else{v2=v1*Math.pow(T1/T2,1/(k-1));V2=m*v2;P2=P1*Math.pow(T2/T1,k/(k-1))}
+     W=m*cv*(T1-T2);
+    }else if(Math.abs(n-1)<1e-9){
+     T2=T1;
+     if(endBy==='V'){P2=R*T2/v2}
+     else{v2=R*T2/P2;V2=m*v2}
+     W=m*R*T1*Math.log(v2/v1);
+    }else{
+     const logVolumeRatio=Math.log(v2/v1),exponent=(1-n)*logVolumeRatio;
+     W=m*R*T1*Math.expm1(exponent)/(1-n);
+    }
+   }
+  }
+ }
+
+ const dU=extraValid?m*cv*(T2-T1):NaN;
+ const dH=extraValid?m*cp*(T2-T1):NaN;
+ const Q=extraValid?(isAdiabaticLimit?0:dU+W):NaN;
+ const dS=extraValid?(isAdiabaticLimit?0:m*(cv*Math.log(T2/T1)+R*Math.log(v2/v1))):NaN;
+ const Strans=extraValid?(isAdiabaticLimit||Math.abs(Q)<1e-12?0:Q/Tb):NaN;
+ const Sgen=extraValid?dS-Strans:NaN;
+
+ if(extraValid){
+  if(!Number.isFinite(V2)||!Number.isFinite(P2)||!Number.isFinite(T2)||!(V2<1e6&&P2<1e8&&T2<1e6)){
+   extraValid=false;
+   errorReason=tr('El estado final calculado excede el rango numérico seguro de esta versión (V<sub>2</sub> < 10<sup>6</sup> m<sup>3</sup>, P<sub>2</sub> < 10<sup>8</sup> kPa, T<sub>2</sub> < 10<sup>6</sup> K). Puedes explorar valores extremos dentro del dominio; fuera de estas cotas se detiene el cálculo para evitar resultados numéricamente inestables.','Calculated final state exceeds this version\'s safe numerical range (V<sub>2</sub> < 10<sup>6</sup> m<sup>3</sup>, P<sub>2</sub> < 10<sup>8</sup> kPa, T<sub>2</sub> < 10<sup>6</sup> K). You can explore extreme values within the domain; outside these bounds calculation stops to avoid numerical instability.');
+  }else if(!(V2>1e-12&&T2>1e-6&&P2>1e-6)){
+   extraValid=false;
+   errorReason=tr('El estado final calculado cae por debajo del umbral numérico positivo del modelo (V<sub>2</sub> > 10<sup>−12</sup> m<sup>3</sup>, P<sub>2</sub> > 10<sup>−6</sup> kPa, T<sub>2</sub> > 10<sup>−6</sup> K). Verifica los datos ingresados y el signo del exponente n.','Calculated final state falls below the model\'s positive numerical floor (V<sub>2</sub> > 10<sup>−12</sup> m<sup>3</sup>, P<sub>2</sub> > 10<sup>−6</sup> kPa, T<sub>2</sub> > 10<sup>−6</sup> K). Check the inputs and the sign of exponent n.');
+  }
+ }
+
+ let valid=extraValid&&[m,R,k,P1,T1,V2,T2,P2,W,dU,dH,Q,dS,Sgen].every(Number.isFinite)&&(isAdiabaticLimit||Number.isFinite(Tb));
+ const points=[];
+ let thermalDirectionValid=true;
+ if(valid){
+  const logSpan=Math.abs(v2-v1)>1e-15;
+  const isIsoLimit=process==='T'||(process==='n'&&Math.abs(n-1)<1e-9);
+  for(let j=0;j<=100;j++){
+   let x=j/100,v=logSpan?v1*Math.pow(v2/v1,x):v1,T,P;
+   if(isIsoLimit){T=T1;P=R*T/v}
+   else if(process==='P'){P=P1;T=P*v/R}
+   else if(process==='V'){T=T1+(T2-T1)*x;P=R*T/v1}
+   else if(process==='A'||isAdiabaticLimit){T=T1*Math.pow(v1/v,k-1);P=P1*Math.pow(v1/v,k)}
+   else{P=P1*Math.pow(v1/v,n);T=P*v/R}
+   const ds=isAdiabaticLimit?0:m*(cv*Math.log(T/T1)+R*Math.log(v/v1));
+   points.push({V:m*v,P,T,S:ds});
+  }
+  if(!isAdiabaticLimit&&Math.abs(Q)>1e-13){
+   const qSegTol=Math.max(1e-13,1e-6*Math.abs(Q)/points.length);
+   for(let j=1;j<points.length;j++){
+    const a=points[j-1],b=points[j];
+    const qSegment=m*cv*(b.T-a.T)+0.5*(a.P+b.P)*(b.V-a.V);
+    const tMean=0.5*(a.T+b.T),tolT=1e-7*Math.max(1,Tb,tMean);
+    if(qSegment>qSegTol&&Tb<tMean-tolT){thermalDirectionValid=false;break;}
+    if(qSegment<-qSegTol&&Tb>tMean+tolT){thermalDirectionValid=false;break;}
+   }
+  }
+ }
+ return {valid,errorReason,m,R,k,cv,cp,v1,V1,v2,V2,P1,T1,P2,T2,W,dU,dH,Q,dS,Strans,Sgen,points,process,endBy,isAdiabaticLimit,thermalDirectionValid};
+}
+
+function input(key,label,unit,prefix='',allowNeg=false){
+ const imAttr=allowNeg?'':' inputmode="decimal"';
+ const helpId=`${prefix}${key}_help`;
+ return `<div class="field"><label for="${prefix}${key}">${label}<small id="${helpId}">${unit}</small></label><input id="${prefix}${key}" data-key="${key}" type="text"${imAttr} aria-describedby="${helpId}" autocomplete="off" spellcheck="false" value="${esc(S[key])}"></div>`;
+}
+function select(key,label,opts,prefix=''){return `<div class="field"><label for="${prefix}${key}">${label}</label><select id="${prefix}${key}" data-key="${key}">${opts.map(([v,n])=>`<option value="${v}" ${S[key]===v?'selected':''}>${n}</option>`).join('')}</select></div>`}
+function inputs(prefix=''){
+ const gasOpts=Object.entries(gases).map(([k,g])=>[k,g.name[lang==='es'?0:1]]);
+ const allowed=getAllowedEndOptions(S.process,Number(S.n)),endBy=allowed.includes(S.endBy)?S.endBy:allowed[0];
+ const endLabels={V:tr('Volumen final, V₂','Final volume, V₂'),P:tr('Presión final, P₂','Final pressure, P₂'),T:tr('Temperatura final, T₂','Final temperature, T₂')};
+ let p=select('gas',tr('Gas ideal','Ideal gas'),gasOpts,prefix);
+ if(S.gas==='custom'){
+  p+=input('R',tr('Constante del gas, R','Gas constant, R'),'kJ/(kg·K) · (> 0)',prefix,false)+input('k',tr('Relación de calores específicos, k','Specific heat ratio, k'),'— · (1 < k ≤ 5)',prefix,false);
+ }
+ p+=input('m',tr('Masa, m','Mass, m'),'kg · (> 0)',prefix,false)+input('P1',tr('Presión inicial, P<sub>1</sub>','Initial pressure, P<sub>1</sub>'),tr('kPa absolutos · (> 0; no usar presión manométrica)','kPa absolute · (> 0; do not use gauge pressure)'),prefix,false)+input('T1',tr('Temperatura inicial, T<sub>1</sub>','Initial temperature, T<sub>1</sub>'),'K · (> 0)',prefix,false)+select('process',tr('Tipo de proceso','Process type'),[['T',tr('Isotérmico (T = cte)','Isothermal (T = const)')],['P',tr('Isobárico (P = cte)','Isobaric (P = const)')],['V',tr('Isocórico (V = cte)','Isochoric (V = const)')],['n',tr('Politrópico (Pvⁿ = cte)','Polytropic (Pvⁿ = const)')],['A',tr('Adiabático reversible (Q = 0)','Reversible adiabatic (Q = 0)')]],prefix);
+ p+=select('endBy',tr('Dato final conocido','Known final property'),allowed.map(k=>[k,endLabels[k]]),prefix)+`<p class="small muted">${tr('Selecciona la propiedad del estado 2 que conoces; el simulador calcula las restantes.','Select the state-2 property you know; the simulator calculates the remaining properties.')}</p>`;
+ if(endBy==='V')p+=input('V2',tr('Volumen final, V<sub>2</sub>','Final volume, V<sub>2</sub>'),'m<sup>3</sup> · (> 0)',prefix,false);
+ else if(endBy==='P')p+=input('P2',tr('Presión final, P<sub>2</sub>','Final pressure, P<sub>2</sub>'),'kPa · (> 0)',prefix,false);
+ else p+=input('T2',tr('Temperatura final, T<sub>2</sub>','Final temperature, T<sub>2</sub>'),'K · (> 0)',prefix,false);
+ if(S.process==='n'){
+  p+=input('n',tr('Índice politrópico, n','Polytropic index, n'),tr('— · (|n| ≤ 10⁴; n = 0 isobárico, n = 1 isotérmico, n = k adiabático; n describe el proceso, k el gas)','— · (|n| ≤ 10⁴; n = 0 isobaric, n = 1 isothermal, n = k adiabatic; n describes the process, k the gas)'),prefix,true);
+ }
+ const isAd=S.process==='A'||(S.process==='n'&&Math.abs(Number(S.n)-S.k)<1e-9);
+ if(!isAd)p+=input('Tb',tr('Temperatura frontera, T<sub>b</sub>','Boundary temperature, T<sub>b</sub>'),tr('K · (> 0; foco térmico externo a temperatura constante)','K · (> 0; external thermal reservoir at constant temperature)'),prefix,false);
+ else p+=`<p class="small muted">${tr('En el proceso adiabático no hay transferencia de calor (Q = 0); T<sub>b</sub> no interviene.','For an adiabatic process there is no heat transfer (Q = 0); T<sub>b</sub> is not required.')}</p>`;
+ return p;
+}
+function formSignature(){
+ const allowed=getAllowedEndOptions(S.process,Number(S.n)),endBy=allowed.includes(S.endBy)?S.endBy:allowed[0];
+ const isAd=S.process==='A'||(S.process==='n'&&Math.abs(Number(S.n)-S.k)<1e-9);
+ return `${lang}|${S.gas}|${S.process}|${endBy}|${isAd?'1':'0'}`;
+}
+function nav(){
+ const names=[tr('Simulador','Simulator'),tr('Diagramas','Diagrams'),tr('Ecuaciones','Equations'),tr('Validación','Validation'),tr('Sistema y supuestos','System and assumptions')];
+ const navEl=$('nav');
+ navEl.setAttribute('role','tablist');
+ navEl.setAttribute('aria-label',tr('Secciones','Sections'));
+ navEl.innerHTML=names.map((n,i)=>`<button type="button" class="tab ${tab===i?'active':''}" id="app-tab-${i}" role="tab" aria-selected="${tab===i}" aria-controls="app" tabindex="${tab===i?0:-1}" data-tab="${i}">${n}</button>`).join('');
+ const app=$('app');
+ app.setAttribute('role','tabpanel');
+ app.setAttribute('aria-labelledby',`app-tab-${tab}`);
+ app.setAttribute('tabindex','0');
+}
+function getSimFrameData(d,x){
+ const u=Math.max(0,Math.min(1,x));
+ const maxV=Math.max(d.V1,d.V2),minV=Math.min(d.V1,d.V2),spanV=maxV-minV;
+ const noStroke=spanV<1e-9;
+ let V,v,P,T,dSinst,Qinst,Winst;
+ if(noStroke){
+  V=d.V1;v=d.v1;
+  T=d.T1+(d.T2-d.T1)*u;
+  P=d.R*T/v;
+  Winst=0;
+  Qinst=d.isAdiabaticLimit?0:d.m*d.cv*(T-d.T1);
+  dSinst=d.isAdiabaticLimit?0:d.m*d.cv*Math.log(T/d.T1);
+ }else{
+  v=d.v1*Math.pow(d.v2/d.v1,u);
+  V=d.m*v;
+  const nVal=Number(S.n);
+  if(d.process==='T'){
+   T=d.T1;P=d.R*T/v;
+   Winst=d.m*d.R*d.T1*Math.log(v/d.v1);
+  }else if(d.process==='P'){
+   P=d.P1;T=P*v/d.R;
+   Winst=d.P1*(V-d.V1);
+  }else if(d.isAdiabaticLimit){
+   T=d.T1*Math.pow(d.v1/v,d.k-1);P=d.P1*Math.pow(d.v1/v,d.k);
+   Winst=d.m*d.cv*(d.T1-T);
+  }else{
+   P=d.P1*Math.pow(d.v1/v,nVal);T=P*v/d.R;
+   const lr=Math.log(v/d.v1),ex=(1-nVal)*lr;
+   Winst=Math.abs(nVal-1)<1e-9?d.m*d.R*d.T1*lr:d.m*d.R*d.T1*Math.expm1(ex)/(1-nVal);
+  }
+  Qinst=d.isAdiabaticLimit?0:d.m*d.cv*(T-d.T1)+Winst;
+  dSinst=d.isAdiabaticLimit?0:d.m*(d.cv*Math.log(T/d.T1)+d.R*Math.log(v/d.v1));
+ }
+ let h;
+ if(noStroke){
+  h=122;
+ }else{
+  const hMax=190,hMinPhys=hMax*(minV/maxV);
+  const hLow=Math.max(36,Math.min(hMinPhys,hMax-48));
+  h=hLow+(hMax-hLow)*(V-minV)/spanV;
+ }
+ const y=260-h;
+ const hasHeat=!d.isAdiabaticLimit&&Math.abs(d.Q)>1e-8;
+ const hasWork=!noStroke&&Math.abs(d.W)>1e-8;
+ const qFrac=hasHeat?Math.min(1,Math.abs(Qinst)/Math.max(1e-9,Math.abs(d.Q))):0;
+ const wFrac=hasWork?Math.min(1,Math.abs(Winst)/Math.max(1e-9,Math.abs(d.W))):0;
+ const qSign=Math.abs(Qinst)>1e-9?(Qinst>0?1:-1):(d.Q>1e-8?1:(d.Q<-1e-8?-1:0));
+ const wSign=Math.abs(Winst)>1e-9?(Winst>0?1:-1):(d.W>1e-8?1:(d.W<-1e-8?-1:0));
+ const haloScale=hasHeat?(0.35+0.65*(0.28+0.72*Math.sqrt(qFrac))):0;
+ const haloCy=(y+260)/2;
+ const haloRy=Math.max(36,(260-y)/2+22);
+ const haloRx=104+26*(0.3+0.7*Math.sqrt(qFrac));
+ const boundaryClass='sys-boundary';
+ const energyFlow=Math.abs(d.Q)>1e-8?d.Q:(Math.abs(d.W)>1e-8?-d.W:0);
+ const fluxDir=Math.abs(energyFlow)>1e-8?(energyFlow>0?1:-1):0;
+ return {u,V,P,T,dSinst,Qinst,Winst,h,y,noStroke,showStops:d.process==='V',hasHeat,hasWork,qFrac,wFrac,qSign,wSign,haloScale,haloCy,haloRy,haloRx,boundaryClass,fluxDir};
+}
+
+const fx2=v=>(Math.abs(v)<0.005?0:v).toFixed(2);
+function getMiniPvGeometry(d,f){
+ const vals=d.points.map(p=>p.V),ys=d.points.map(p=>p.P);
+ let xmin=Math.min(...vals),xmax=Math.max(...vals),ymin=0,ymax=Math.max(...ys);
+ if(Math.abs(xmax-xmin)<1e-12){xmax=xmin+Math.max(0.05,xmin*0.25);xmin=Math.max(0,xmin-Math.max(0.05,xmin*0.25))}
+ if(Math.abs(ymax-ymin)<1e-12){ymax=ymin+10}
+ const X0=54,X1=398,W=X1-X0,Y0=16,Y1=130,H=Y1-Y0;
+ const px=v=>X0+(v-xmin)/(xmax-xmin)*W;
+ const py=p=>Y1-(p-ymin)/(ymax-ymin)*H;
+ const fullPath=d.points.map((p,i)=>(i?'L':'M')+px(p.V).toFixed(2)+' '+py(p.P).toFixed(2)).join(' ');
+ const cx=px(f.V),cy=py(f.P);
+ const x0=px(d.V1),y0=py(d.P1),x1=px(d.V2),y1=py(d.P2);
+ let activePts=[];
+ if(!f.noStroke){
+  const expanding=d.V2>=d.V1;
+  activePts=d.points.filter(p=>expanding?p.V<=f.V+1e-12:p.V>=f.V-1e-12).map(p=>({x:px(p.V),y:py(p.P)}));
+  activePts.push({x:cx,y:cy});
+ }else{
+  activePts=[{x:x0,y:y0},{x:cx,y:cy}];
+ }
+ const activePath=activePts.map((pt,i)=>(i?'L':'M')+pt.x.toFixed(2)+' '+pt.y.toFixed(2)).join(' ');
+ const shadePoly=!f.noStroke&&activePts.length>1
+  ?`${x0.toFixed(2)},${Y1} ${activePts.map(pt=>`${pt.x.toFixed(2)},${pt.y.toFixed(2)}`).join(' ')} ${cx.toFixed(2)},${Y1}`
+  :'';
+ return {xmin,xmax,ymin,ymax,X0,X1,Y0,Y1,fullPath,activePath,shadePoly,cx,cy,x0,y0,x1,y1};
+}
+
+function renderVectorGraphics(f){
+ const {y,hasHeat,hasWork,qSign,wSign,qFrac,wFrac}=f;
+ const chamberH=260-y;
+ const y1=y+chamberH*0.35,y2=y+chamberH*0.70;
+ const qColor=qSign>=0?'var(--hot)':'var(--cold)';
+ const qOp=hasHeat?(0.78+0.22*Math.sqrt(qFrac)).toFixed(2):'0';
+ const makeHArrow=(ya,side,dir)=>{
+  const inWard=dir>=0;
+  if(side==='L'){
+   const xStart=inWard?46:104,xEnd=inWard?104:46,tip=xEnd,base=inWard?xEnd-8:xEnd+8;
+   return `<line x1="${xStart}" y1="${ya.toFixed(1)}" x2="${base}" y2="${ya.toFixed(1)}" stroke="${qColor}" stroke-width="2.6" stroke-linecap="round"/><polygon points="${tip},${ya.toFixed(1)} ${base},${(ya-4.2).toFixed(1)} ${base},${(ya+4.2).toFixed(1)}" fill="${qColor}"/>`;
+  }else{
+   const xStart=inWard?294:236,xEnd=inWard?236:294,tip=xEnd,base=inWard?xEnd+8:xEnd-8;
+   return `<line x1="${xStart}" y1="${ya.toFixed(1)}" x2="${base}" y2="${ya.toFixed(1)}" stroke="${qColor}" stroke-width="2.6" stroke-linecap="round"/><polygon points="${tip},${ya.toFixed(1)} ${base},${(ya-4.2).toFixed(1)} ${base},${(ya+4.2).toFixed(1)}" fill="${qColor}"/>`;
+  }
+ };
+ const yMidQ=(y1+y2)/2;
+ const heatInner=hasHeat
+  ?`${makeHArrow(y1,'L',qSign)}${makeHArrow(y2,'L',qSign)}${makeHArrow(y1,'R',qSign)}${makeHArrow(y2,'R',qSign)}<text class="vec-label" x="35" y="${yMidQ.toFixed(1)}" text-anchor="end" fill="${qColor}">Q</text><text class="vec-label" x="305" y="${yMidQ.toFixed(1)}" text-anchor="start" fill="${qColor}">Q</text>`
+  :'';
+ const wYTop=Math.max(10,y-50),wYBot=y-18,wYMid=(wYTop+wYBot)/2;
+ const wUp=wSign>=0;
+ const wStart=wUp?wYBot:wYTop,wTip=wUp?wYTop:wYBot,wBase=wUp?wTip+8:wTip-8;
+ const wOp=hasWork?(0.78+0.22*Math.sqrt(wFrac)).toFixed(2):'0';
+ const workInner=hasWork
+  ?`<line x1="146" y1="${wStart.toFixed(1)}" x2="146" y2="${wBase.toFixed(1)}" stroke="var(--ok)" stroke-width="2.8" stroke-linecap="round"/><polygon points="146,${wTip.toFixed(1)} 141.6,${wBase.toFixed(1)} 150.4,${wBase.toFixed(1)}" fill="var(--ok)"/><line x1="194" y1="${wStart.toFixed(1)}" x2="194" y2="${wBase.toFixed(1)}" stroke="var(--ok)" stroke-width="2.8" stroke-linecap="round"/><polygon points="194,${wTip.toFixed(1)} 189.6,${wBase.toFixed(1)} 198.4,${wBase.toFixed(1)}" fill="var(--ok)"/><text class="vec-label" x="136" y="${wYMid.toFixed(1)}" text-anchor="end" fill="var(--ok)">W</text><text class="vec-label" x="204" y="${wYMid.toFixed(1)}" text-anchor="start" fill="var(--ok)">W</text>`
+  :'';
+ return {heatInner,qOp,workInner,wOp};
+}
+
+function updatePistonVisuals(d,x){
+ const f=getSimFrameData(d,x);
+ const {V,P,T,Qinst,Winst,y,hasHeat,hasWork,qFrac,qSign,haloScale,haloCy,haloRy,haloRx,boundaryClass,fluxDir}=f;
+ simChamber.topY=y;
+ simChamber.temp=T;
+ simChamber.fluxDir=fluxDir;
+ const pal=getThermalPalette(T);
+ const syncColor=getSyncedThermalColor(pal,hasHeat,qSign,qFrac,T);
+ const gasStop1=$('gasStop1'),gasStop2=$('gasStop2'),gasParticles=$('gasParticles');
+ if(gasStop1){gasStop1.setAttribute('stop-color',pal.c1);gasStop1.setAttribute('stop-opacity',pal.op1)}
+ if(gasStop2){gasStop2.setAttribute('stop-color',pal.c2);gasStop2.setAttribute('stop-opacity',pal.op2)}
+ if(gasParticles){
+  for(const c of gasParticles.children)c.setAttribute('fill',pal.dot);
+ }
+ const haloGroup=$('heatHaloGroup'),haloEllipse=$('heatHaloEllipse');
+ if(haloGroup&&haloEllipse){
+  if(!hasHeat){
+   haloGroup.setAttribute('class','heat-halo none');
+   haloGroup.style.opacity='0';
+  }else{
+   haloGroup.setAttribute('class',`heat-halo ${qSign<0?'out':'in'}`);
+   haloGroup.style.opacity=haloScale.toFixed(2);
+   haloGroup.style.transformOrigin=`170px ${haloCy.toFixed(1)}px`;
+   haloEllipse.setAttribute('cy',haloCy.toFixed(1));
+   haloEllipse.setAttribute('rx',haloRx.toFixed(1));
+   haloEllipse.setAttribute('ry',haloRy.toFixed(1));
+   haloEllipse.style.fill=syncColor;
+  }
+ }
+ const gasRect=$('gasRect'),sysBoundary=$('systemBoundary'),pistonHead=$('pistonHead'),pistonRod=$('pistonRod'),readoutP=$('readoutP'),readoutV=$('readoutV'),readoutT=$('readoutT');
+ if(gasRect){gasRect.setAttribute('y',y);gasRect.setAttribute('height',260-y)}
+ if(sysBoundary){
+  sysBoundary.setAttribute('class',boundaryClass);
+  sysBoundary.setAttribute('y',(y+1.5).toFixed(2));
+  sysBoundary.setAttribute('height',Math.max(4,256-y).toFixed(2));
+  sysBoundary.setAttribute('stroke',syncColor);
+ }
+ if(pistonHead){pistonHead.setAttribute('y',y-13)}
+ if(pistonRod){pistonRod.setAttribute('d',`M170 ${y-13}V24`)}
+ const adiabG=$('adiabaticWallGroup'),crystalPath=$('crystalWallPath');
+ if(adiabG)adiabG.style.display=d.isAdiabaticLimit?'':'none';
+ if(crystalPath){
+  crystalPath.setAttribute('stroke',d.isAdiabaticLimit?'var(--accent)':'url(#crystalEdgeGrad)');
+  crystalPath.setAttribute('stroke-width',d.isAdiabaticLimit?'4.2':'4.8');
+ }
+ const vg=renderVectorGraphics(f);
+ const heatVecG=$('heatVectorGroup'),workVecG=$('workVectorGroup');
+ if(heatVecG){heatVecG.innerHTML=vg.heatInner;heatVecG.style.opacity=vg.qOp;heatVecG.style.display=hasHeat?'':'none'}
+ if(workVecG){workVecG.innerHTML=vg.workInner;workVecG.style.opacity=vg.wOp;workVecG.style.display=hasWork?'':'none'}
+ if(readoutP)readoutP.textContent=`${fmt(P,1)} kPa`;
+ if(readoutV)readoutV.textContent=`${fmt(V,4)} m³`;
+ if(readoutT)readoutT.textContent=`${fmt(T,1)} K`;
+
+ const gPv=getMiniPvGeometry(d,f);
+ const pvShade=$('miniPvShade'),pvActive=$('miniPvActive'),pvProjX=$('miniPvProjX'),pvProjY=$('miniPvProjY'),pvDotRing=$('miniPvDotRing'),pvDot=$('miniPvDot');
+ const setA=(el,k,v)=>{if(el){const c=el.__c||(el.__c={});if(c[k]!==v){c[k]=v;el.setAttribute(k,v)}}};
+ setA(pvShade,'points',gPv.shadePoly);setA(pvActive,'d',gPv.activePath);
+ setA(pvProjX,'x1',gPv.cx.toFixed(2));setA(pvProjX,'y1',gPv.cy.toFixed(2));setA(pvProjX,'x2',gPv.cx.toFixed(2));setA(pvProjX,'y2',String(gPv.Y1));
+ setA(pvProjY,'x1',String(gPv.X0));setA(pvProjY,'y1',gPv.cy.toFixed(2));setA(pvProjY,'x2',gPv.cx.toFixed(2));setA(pvProjY,'y2',gPv.cy.toFixed(2));
+ for(const c of [pvDotRing,pvDot]){setA(c,'cx',gPv.cx.toFixed(2));setA(c,'cy',gPv.cy.toFixed(2))}
+ const wEl=$('miniPvW'),qEl=$('miniPvQ'),wT=fx2(Winst),qT=fx2(Qinst);
+ if(wEl&&wEl.textContent!==wT)wEl.textContent=wT;if(qEl&&qEl.textContent!==qT)qEl.textContent=qT;
+}
+
+function renderAdiabaticWallSvg(isAdiabatic){
+ const disp=isAdiabatic?'':'display:none';
+ return `<g id="adiabaticWallGroup" class="adiabatic-jacket" style="${disp}">
+  <rect x="91" y="34" width="10" height="229" rx="2" fill="url(#adiabInsGrad)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="239" y="34" width="10" height="229" rx="2" fill="url(#adiabInsGrad)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <rect x="91" y="257" width="158" height="7" rx="2" fill="url(#adiabInsGrad)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M92 50L100 62M92 72L100 84M92 94L100 106M92 116L100 128M92 138L100 150M92 160L100 172M92 182L100 194M92 204L100 216M92 226L100 238" stroke="var(--accent)" stroke-width="1.35" opacity="0.78"/>
+  <path d="M240 50L248 62M240 72L248 84M240 94L248 106M240 116L248 128M240 138L248 150M240 160L248 172M240 182L248 194M240 204L248 216M240 226L248 238" stroke="var(--accent)" stroke-width="1.35" opacity="0.78"/>
+ </g>`;
+}
+
+function renderCrystalSheenSvg(isAdiabatic){
+ const wallStroke=isAdiabatic?'var(--accent)':'url(#crystalEdgeGrad)';
+ const wallWidth=isAdiabatic?'4.2':'4.8';
+ return `<g id="crystalCylinderGroup" class="crystal-sheen">
+  <rect x="102" y="35" width="7" height="223" fill="url(#crystalPaneGrad)"/>
+  <rect x="231" y="35" width="7" height="223" fill="url(#crystalPaneGrad)"/>
+  <line x1="112" y1="42" x2="112" y2="112" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.45"/>
+  <line x1="116" y1="48" x2="116" y2="78" stroke="#ffffff" stroke-width="1" stroke-linecap="round" opacity="0.32"/>
+  <line x1="228" y1="130" x2="228" y2="215" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity="0.35"/>
+  <polygon points="105,86 111,96 105,106" fill="#ffffff" opacity="0.28"/>
+  <polygon points="235,152 229,163 235,174" fill="#ffffff" opacity="0.25"/>
+  <path id="crystalWallPath" d="M100 35V260H240V35" fill="none" stroke="${wallStroke}" stroke-width="${wallWidth}" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>`;
+}
+
+function piston(d,x=0){
+ const f=getSimFrameData(d,x);
+ const {V,P,T,Qinst,Winst,y,showStops,hasHeat,hasWork,qFrac,qSign,haloScale,haloCy,haloRy,haloRx,boundaryClass,fluxDir}=f;
+ simChamber.topY=y;
+ simChamber.temp=T;
+ simChamber.fluxDir=fluxDir;
+ const pal=getThermalPalette(T);
+ const syncColor=getSyncedThermalColor(pal,hasHeat,qSign,qFrac,T);
+ const dirClass=!hasHeat?'none':(qSign<0?'out':'in');
+ const particles=molecules.map(m=>{
+  const py=Math.max(Math.min(250,y+5),Math.min(254,m.y));
+  return `<circle class="gas-particle" fill="${pal.dot}" cx="${m.x.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2"/>`;
+ }).join('');
+ const haloOpacity=hasHeat?haloScale.toFixed(2):'0';
+ const heatHalo=`<g id="heatHaloGroup" class="heat-halo ${dirClass}" style="opacity:${haloOpacity};transform-origin:170px ${haloCy.toFixed(1)}px"><ellipse id="heatHaloEllipse" cx="170" cy="${haloCy.toFixed(1)}" rx="${haloRx.toFixed(1)}" ry="${haloRy.toFixed(1)}" style="fill:${syncColor}"/></g>`;
+ const stopsSvg=showStops?`<g id="isochoricStops"><rect class="stop-pin" x="102" y="${y-20}" width="11" height="6" rx="1.5"/><rect class="stop-pin" x="227" y="${y-20}" width="11" height="6" rx="1.5"/><rect class="stop-pin" x="102" y="${y+1}" width="11" height="6" rx="1.5"/><rect class="stop-pin" x="227" y="${y+1}" width="11" height="6" rx="1.5"/><text x="249" y="${y-3}" fill="var(--mut)" font-size="11">${tr('Topes (V = cte)','Stops (V = const)')}</text></g>`:'';
+ const vg=renderVectorGraphics(f);
+ const dashOffset=simChamber.dashPhase.toFixed(2);
+ const gPv=getMiniPvGeometry(d,f);
+ const miniPv=`<div class="mini-pv-wrap"><div class="mini-pv-head"><span><b>P–V</b> · ${tr('Trayectoria sincronizada','Synchronized path')}</span><span id="miniPvInst">W(t) = <b id="miniPvW">${fx2(Winst)}</b> kJ · Q(t) = <b id="miniPvQ">${fx2(Qinst)}</b> kJ</span></div><svg id="miniPvSvg" class="mini-pv-svg" viewBox="0 0 420 156" role="img" aria-label="${tr('Diagrama P-V sincronizado con el émbolo','P-V diagram synchronized with piston')}"><defs><linearGradient id="miniPvGrad" gradientUnits="userSpaceOnUse" x1="0" y1="${gPv.Y0}" x2="0" y2="${gPv.Y1}"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.34"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.08"/></linearGradient></defs><rect x="${gPv.X0}" y="${gPv.Y0}" width="${gPv.X1-gPv.X0}" height="${gPv.Y1-gPv.Y0}" fill="var(--card)" opacity="0.55" rx="3"/><polygon id="miniPvShade" points="${gPv.shadePoly}" fill="url(#miniPvGrad)"/><path d="M${gPv.X0} ${gPv.Y0}V${gPv.Y1}H${gPv.X1}" fill="none" stroke="var(--mut)" stroke-width="1.2"/><path d="${gPv.fullPath}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3" opacity="0.42"/><path id="miniPvActive" d="${gPv.activePath}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><line id="miniPvProjX" x1="${gPv.cx.toFixed(2)}" y1="${gPv.cy.toFixed(2)}" x2="${gPv.cx.toFixed(2)}" y2="${gPv.Y1}" stroke="var(--hot)" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.7"/><line id="miniPvProjY" x1="${gPv.X0}" y1="${gPv.cy.toFixed(2)}" x2="${gPv.cx.toFixed(2)}" y2="${gPv.cy.toFixed(2)}" stroke="var(--hot)" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.7"/><circle cx="${gPv.x0.toFixed(2)}" cy="${gPv.y0.toFixed(2)}" r="3.6" fill="var(--accent)"/><circle cx="${gPv.x1.toFixed(2)}" cy="${gPv.y1.toFixed(2)}" r="3.6" fill="var(--mut)"/><circle id="miniPvDotRing" cx="${gPv.cx.toFixed(2)}" cy="${gPv.cy.toFixed(2)}" r="8" fill="var(--hot)" opacity="0.22"/><circle id="miniPvDot" cx="${gPv.cx.toFixed(2)}" cy="${gPv.cy.toFixed(2)}" r="4.6" fill="var(--hot)" stroke="var(--card)" stroke-width="1.8"/><text x="${gPv.X0}" y="${gPv.Y1+14}" text-anchor="start">${fmt(gPv.xmin,3)}</text><text x="${gPv.X1}" y="${gPv.Y1+14}" text-anchor="end">${fmt(gPv.xmax,3)}</text><text x="${(gPv.X0+gPv.X1)/2}" y="151" text-anchor="middle" font-weight="700">V (m³)</text><text x="${gPv.X0-6}" y="${gPv.Y0+4}" text-anchor="end">${fmt(gPv.ymax,0)}</text><text x="${gPv.X0-6}" y="${gPv.Y1+3}" text-anchor="end">0</text><text x="${gPv.X0}" y="11" fill="var(--accent)" font-weight="700">P (kPa)</text></svg></div>`;
+ const svgDefs=`<defs><linearGradient id="gasFill" x1="0" x2="1" y1="0" y2="1"><stop id="gasStop1" offset="0" stop-color="${pal.c1}" stop-opacity="${pal.op1}"/><stop id="gasStop2" offset="1" stop-color="${pal.c2}" stop-opacity="${pal.op2}"/></linearGradient><linearGradient id="crystalPaneGrad" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.42"/><stop offset="55%" stop-color="#d8ecff" stop-opacity="0.16"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/></linearGradient><linearGradient id="crystalEdgeGrad" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#e8f6ff" stop-opacity="0.95"/><stop offset="50%" stop-color="var(--accent)" stop-opacity="0.72"/><stop offset="100%" stop-color="#9ad0f5" stop-opacity="0.9"/></linearGradient><linearGradient id="adiabInsGrad" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="var(--soft)" stop-opacity="0.95"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.34"/></linearGradient></defs>`;
+ return `<div class="sim-stage"><svg viewBox="10 0 320 282" role="img" aria-label="${tr('Simulación animada del cilindro-émbolo','Animated piston-cylinder simulation')}">${svgDefs}${heatHalo}<rect id="gasRect" x="104" y="${y}" width="132" height="${260-y}" fill="url(#gasFill)"/><g id="gasParticles">${particles}</g>${renderCrystalSheenSvg(d.isAdiabaticLimit)}<rect id="systemBoundary" class="${boundaryClass}" stroke="${syncColor}" stroke-dashoffset="${dashOffset}" x="104.5" y="${(y+1.5).toFixed(2)}" width="131" height="${Math.max(4,256-y).toFixed(2)}" rx="2"><title>${tr('Frontera del sistema','System boundary')}</title></rect>${renderAdiabaticWallSvg(d.isAdiabaticLimit)}<g id="heatVectorGroup" style="opacity:${vg.qOp};${hasHeat?'':'display:none'}">${vg.heatInner}</g><g id="workVectorGroup" style="opacity:${vg.wOp};${hasWork?'':'display:none'}">${vg.workInner}</g>${stopsSvg}<rect id="pistonHead" class="piston-metal" x="99" y="${y-13}" width="142" height="13" rx="3"/><path id="pistonRod" fill="none" d="M170 ${y-13}V24" stroke="var(--mut)" stroke-width="8" stroke-linecap="round"/></svg><div class="sim-readout"><div class="metric"><span>${tr('Presión','Pressure')}</span><b id="readoutP">${fmt(P,1)} kPa</b></div><div class="metric"><span>${tr('Volumen','Volume')}</span><b id="readoutV">${fmt(V,4)} m<sup>3</sup></b></div><div class="metric"><span>${tr('Temperatura','Temperature')}</span><b id="readoutT">${fmt(T,1)} K</b></div></div>${miniPv}</div>`;
+}
+function energyBar(label,val,max,kind='heat',note=''){
+ const w=Math.abs(val)<1e-12?0:Math.min(100,Math.abs(val)/max*100);
+ return `<div style="margin:9px 0"><div class="ebar-head"><span class="ebar-title"><i class="ebar-dot ${kind}"></i><span>${label}</span></span><b>${fmt(val,3)} kJ</b></div><div class="bar"><i class="${kind}" style="width:${w}%"></i></div>${note?`<div class="ebar-note">${note}</div>`:''}</div>`;
+}
+function entropyOutcomeNote(d){
+ const sGenStr=fmt(d.Sgen,5);
+ const dirNote=!d.thermalDirectionValid
+  ?tr(` [Comprobación numérica aproximada por tramos: el sentido del calor en algún tramo contradice el gradiente entre el foco a T<sub>b</sub> = ${fmt(S.Tb,1)} K y el gas.]`,
+      ` [Approximate segment-wise numerical check: heat direction in at least one segment conflicts with the gradient between the reservoir at T<sub>b</sub> = ${fmt(S.Tb,1)} K and the gas.]`)
+  :'';
+ if(d.Sgen<-1e-7){
+  return tr(`El balance entrópico arroja S<sub>gen</sub> = ${sGenStr} kJ/K < 0, lo cual es físicamente inadmisible bajo el modelo de foco a T<sub>b</sub> = ${fmt(S.Tb,1)} K (viola S<sub>gen</sub> ≥ 0).`,
+            `The entropy balance yields S<sub>gen</sub> = ${sGenStr} kJ/K < 0, which is physically inadmissible under the constant-T<sub>b</sub> = ${fmt(S.Tb,1)} K reservoir model (violates S<sub>gen</sub> ≥ 0).`)+dirNote;
+ }
+ if(Math.abs(d.Sgen)<=1e-7){
+  return tr(`El balance global arroja S<sub>gen</sub> ≈ 0 kJ/K (${sGenStr} kJ/K) dentro de la tolerancia numérica; esto indica compatibilidad en el balance global bajo las hipótesis del modelo idealizado (gas ideal, cuasiequilibrio sin fricción y T<sub>b</sub> constante), no una demostración absoluta de reversibilidad física real.`,
+            `The global balance yields S<sub>gen</sub> ≈ 0 kJ/K (${sGenStr} kJ/K) within numerical tolerance; this indicates global balance compatibility under the idealized model assumptions (ideal gas, frictionless quasi-equilibrium, and constant T<sub>b</sub>), not an absolute proof of real-world reversibility.`)+dirNote;
+ }
+ return tr(`La generación de entropía es S<sub>gen</sub> = ${sGenStr} kJ/K > 0, indicando compatibilidad del balance global con la segunda ley en un proceso irreversible bajo el modelo de foco a T<sub>b</sub> = ${fmt(S.Tb,1)} K.`,
+           `Entropy generation is S<sub>gen</sub> = ${sGenStr} kJ/K > 0, indicating global second-law compatibility for an irreversible process under the constant-T<sub>b</sub> = ${fmt(S.Tb,1)} K reservoir model.`)+dirNote;
+}
+
+function activeGasName(){
+ return S.gas==='custom'
+  ?tr(`gas ideal personalizado (R = ${fmt(S.R,4)} kJ/(kg·K), k = ${fmtThresh(S.k,3,1)})`,`custom ideal gas (R = ${fmt(S.R,4)} kJ/(kg·K), k = ${fmtThresh(S.k,3,1)})`)
+  :gases[S.gas].name[lang==='es'?0:1];
+}
+function activeProcessLabel(d){
+ const nVal=Number(S.n);
+ if(d.process==='T'||(d.process==='n'&&Math.abs(nVal-1)<1e-9)){
+  return d.process==='n'
+   ?tr('proceso politrópico con n = 1 (isotérmico, T = constante)','polytropic process with n = 1 (isothermal, T = constant)')
+   :tr('proceso isotérmico (T = constante)','isothermal process (T = constant)');
+ }
+ if(d.process==='P'||(d.process==='n'&&Math.abs(nVal)<1e-9)){
+  return d.process==='n'
+   ?tr('proceso politrópico con n = 0 (isobárico, P = constante)','polytropic process with n = 0 (isobaric, P = constant)')
+   :tr('proceso isobárico (P = constante)','isobaric process (P = constant)');
+ }
+ if(d.process==='V'){
+  return tr('proceso isocórico (V = constante)','isochoric process (V = constant)');
+ }
+ if(d.process==='A'||d.isAdiabaticLimit){
+  return d.process==='n'
+   ?tr(`proceso politrópico con n = k = ${fmtThresh(d.k,3,1)} (adiabático reversible)`,`polytropic process with n = k = ${fmtThresh(d.k,3,1)} (reversible adiabatic)`)
+   :tr('proceso adiabático reversible (Q = 0)','reversible adiabatic process (Q = 0)');
+ }
+ return tr(`proceso politrópico (Pv<sup>n</sup> = constante, n = ${fmtThresh(nVal,3,1)})`,`polytropic process (Pv<sup>n</sup> = constant, n = ${fmtThresh(nVal,3,1)})`);
+}
+
+function processInterpretation(d){
+ const isExp=d.V2>d.V1+1e-9,isComp=d.V2<d.V1-1e-9;
+ const isHeat=d.T2>d.T1+1e-9,isCool=d.T2<d.T1-1e-9;
+ const nVal=Number(S.n);
+ const isIso=d.process==='T'||(d.process==='n'&&Math.abs(nVal-1)<1e-9);
+ const isIsob=d.process==='P'||(d.process==='n'&&Math.abs(nVal)<1e-9);
+ const gasLbl=activeGasName();
+ const procLbl=activeProcessLabel(d);
+ const sNote=entropyOutcomeNote(d);
+
+ let bodyVariants;
+ if(d.isAdiabaticLimit){
+  if(isExp){
+   bodyVariants=[
+    tr(`Al expandirse de ${fmt(d.V1,4)} a ${fmt(d.V2,4)} m<sup>3</sup> en un <b>${procLbl}</b> con <b>${gasLbl}</b>, el gas entrega W = ${fmt(d.W,2)} kJ tirando de su propia energía interna (ΔU = ${fmt(d.dU,2)} kJ), por lo que cae de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K sin recibir calor (Q = 0). Como no hay calor ni irreversibilidades internas, ΔS = 0 y S<sub>gen</sub> = 0 kJ/K.`,
+       `Expanding from ${fmt(d.V1,4)} to ${fmt(d.V2,4)} m<sup>3</sup> in a <b>${procLbl}</b> with <b>${gasLbl}</b>, the gas delivers W = ${fmt(d.W,2)} kJ from its own internal energy (ΔU = ${fmt(d.dU,2)} kJ), dropping from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K with Q = 0. With zero heat and no internal irreversibility, ΔS = 0 and S<sub>gen</sub> = 0 kJ/K.`),
+    tr(`Sin calor cruzando la frontera (Q = 0), la expansión de <b>${gasLbl}</b> (<b>${procLbl}</b>) de ${fmt(d.V1,4)} a ${fmt(d.V2,4)} m<sup>3</sup> produce W = ${fmt(d.W,2)} kJ a costa de bajar su temperatura de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K (ΔU = ${fmt(d.dU,2)} kJ). Al ser un paso isoentrópico ideal, ΔS = 0 y S<sub>gen</sub> = 0 kJ/K.`,
+       `With no heat crossing the boundary (Q = 0), expanding <b>${gasLbl}</b> (<b>${procLbl}</b>) from ${fmt(d.V1,4)} to ${fmt(d.V2,4)} m<sup>3</sup> yields W = ${fmt(d.W,2)} kJ as temperature falls from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K (ΔU = ${fmt(d.dU,2)} kJ). As an ideal isentropic step, ΔS = 0 and S<sub>gen</sub> = 0 kJ/K.`),
+    tr(`Durante este <b>${procLbl}</b> sobre <b>${gasLbl}</b>, el empuje hacia afuera (W = ${fmt(d.W,2)} kJ, de ${fmt(d.V1,4)} a ${fmt(d.V2,4)} m<sup>3</sup>) enfría el gas de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K (ΔU = ${fmt(d.dU,2)} kJ) al no haber aporte de calor (Q = 0), manteniéndose ΔS = 0 y S<sub>gen</sub> = 0 kJ/K.`,
+       `During this <b>${procLbl}</b> on <b>${gasLbl}</b>, outward work (W = ${fmt(d.W,2)} kJ, from ${fmt(d.V1,4)} to ${fmt(d.V2,4)} m<sup>3</sup>) cools the gas from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K (ΔU = ${fmt(d.dU,2)} kJ) with zero heat (Q = 0), keeping ΔS = 0 and S<sub>gen</sub> = 0 kJ/K.`)
+   ];
+  }else if(isComp){
+   bodyVariants=[
+    tr(`En este <b>${procLbl}</b> con <b>${gasLbl}</b>, comprimir de ${fmt(d.V1,4)} a ${fmt(d.V2,4)} m<sup>3</sup> aporta trabajo (W = ${fmt(d.W,2)} kJ) que queda acumulado como energía interna (ΔU = +${fmt(d.dU,2)} kJ) y eleva la temperatura de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K, ya que la frontera está aislada (Q = 0). Se cumple ΔS = 0 y S<sub>gen</sub> = 0 kJ/K.`,
+       `In this <b>${procLbl}</b> with <b>${gasLbl}</b>, compressing from ${fmt(d.V1,4)} to ${fmt(d.V2,4)} m<sup>3</sup> supplies work (W = ${fmt(d.W,2)} kJ) that raises internal energy by ΔU = +${fmt(d.dU,2)} kJ and temperature from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K across an insulated wall (Q = 0), with ΔS = 0 and S<sub>gen</sub> = 0 kJ/K.`),
+    tr(`Al comprimir <b>${gasLbl}</b> (${fmt(d.V1,4)} → ${fmt(d.V2,4)} m<sup>3</sup>) en un <b>${procLbl}</b>, el entorno entrega trabajo que calienta el gas de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K (ΔU = +${fmt(d.dU,2)} kJ) sin fugas de calor (Q = 0), dejando ΔS = 0 y S<sub>gen</sub> = 0 kJ/K.`,
+       `Compressing <b>${gasLbl}</b> (${fmt(d.V1,4)} → ${fmt(d.V2,4)} m<sup>3</sup>) in a <b>${procLbl}</b> heats the gas from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K (ΔU = +${fmt(d.dU,2)} kJ) with no heat loss (Q = 0), giving ΔS = 0 and S<sub>gen</sub> = 0 kJ/K.`),
+    tr(`El trabajo de compresión en este <b>${procLbl}</b> de <b>${gasLbl}</b> no se disipa por calor (Q = 0) y sube ΔU en +${fmt(d.dU,2)} kJ, llevando T de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K con ΔS = 0 y S<sub>gen</sub> = 0 kJ/K.`,
+       `Compression work in this <b>${procLbl}</b> of <b>${gasLbl}</b> is not lost as heat (Q = 0) and raises ΔU by +${fmt(d.dU,2)} kJ, taking T from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K with ΔS = 0 and S<sub>gen</sub> = 0 kJ/K.`)
+   ];
+  }else{
+   bodyVariants=[
+    tr(`Con el volumen fijo (V<sub>2</sub> = V<sub>1</sub>) y sin calor (Q = 0) en este <b>${procLbl}</b> de <b>${gasLbl}</b>, no hay cambios energéticos ni entrópicos: W = Q = ΔU = 0 kJ y S<sub>gen</sub> = 0 kJ/K.`,
+       `With fixed volume (V<sub>2</sub> = V<sub>1</sub>) and no heat (Q = 0) in this <b>${procLbl}</b> on <b>${gasLbl}</b>, energy and entropy do not change: W = Q = ΔU = 0 kJ and S<sub>gen</sub> = 0 kJ/K.`),
+    tr(`No ocurre desplazamiento del émbolo ni flujo de calor (Q = 0) para <b>${gasLbl}</b> en este <b>${procLbl}</b>, por lo que W = Q = ΔU = 0 kJ y S<sub>gen</sub> = 0 kJ/K.`,
+       `Neither piston motion nor heat flow (Q = 0) occurs for <b>${gasLbl}</b> in this <b>${procLbl}</b>, so W = Q = ΔU = 0 kJ and S<sub>gen</sub> = 0 kJ/K.`)
+   ];
+  }
+ }else if(isIso){
+  if(isExp){
+   bodyVariants=[
+    tr(`A temperatura constante de ${fmt(d.T1,1)} K (<b>${procLbl}</b>), la energía interna y la entalpía de <b>${gasLbl}</b> no varían (ΔU = ΔH = 0). Todo el calor que entra (Q = +${fmt(d.Q,2)} kJ) sale como trabajo de expansión (W = +${fmt(d.W,2)} kJ), aumentando la entropía del gas en ΔS = +${fmt(d.dS,4)} kJ/K.`,
+       `At a steady ${fmt(d.T1,1)} K (<b>${procLbl}</b>), internal energy and enthalpy of <b>${gasLbl}</b> stay unchanged (ΔU = ΔH = 0). Heat entering (Q = +${fmt(d.Q,2)} kJ) matches expansion work out (W = +${fmt(d.W,2)} kJ), raising gas entropy by ΔS = +${fmt(d.dS,4)} kJ/K.`),
+    tr(`Expandir <b>${gasLbl}</b> de ${fmt(d.V1,4)} a ${fmt(d.V2,4)} m<sup>3</sup> sin cambiar T (${fmt(d.T1,1)} K, <b>${procLbl}</b>) deja ΔU = 0, de modo que Q = +${fmt(d.Q,2)} kJ se convierte directamente en W = +${fmt(d.W,2)} kJ con ΔS = +${fmt(d.dS,4)} kJ/K.`,
+       `Expanding <b>${gasLbl}</b> from ${fmt(d.V1,4)} to ${fmt(d.V2,4)} m<sup>3</sup> at constant T (${fmt(d.T1,1)} K, <b>${procLbl}</b>) keeps ΔU = 0, so Q = +${fmt(d.Q,2)} kJ converts straight into W = +${fmt(d.W,2)} kJ with ΔS = +${fmt(d.dS,4)} kJ/K.`),
+    tr(`En este <b>${procLbl}</b> a ${fmt(d.T1,1)} K con <b>${gasLbl}</b>, el aporte térmico Q = +${fmt(d.Q,2)} kJ sostiene el empuje del émbolo (W = +${fmt(d.W,2)} kJ) sin alterar U ni H, e incrementa ΔS en +${fmt(d.dS,4)} kJ/K.`,
+       `In this <b>${procLbl}</b> at ${fmt(d.T1,1)} K with <b>${gasLbl}</b>, heat input Q = +${fmt(d.Q,2)} kJ sustains piston expansion (W = +${fmt(d.W,2)} kJ) without changing U or H, increasing ΔS by +${fmt(d.dS,4)} kJ/K.`)
+   ];
+  }else if(isComp){
+   bodyVariants=[
+    tr(`Para mantener T = ${fmt(d.T1,1)} K (<b>${procLbl}</b>) en <b>${gasLbl}</b>, el trabajo de compresión recibido (W = ${fmt(d.W,2)} kJ) debe retirarse como calor (Q = ${fmt(d.Q,2)} kJ) ya que ΔU = 0; la entropía cambia en ΔS = ${fmt(d.dS,4)} kJ/K.`,
+       `To hold T = ${fmt(d.T1,1)} K (<b>${procLbl}</b>) for <b>${gasLbl}</b>, compression work received (W = ${fmt(d.W,2)} kJ) is rejected as heat (Q = ${fmt(d.Q,2)} kJ) since ΔU = 0; entropy changes by ΔS = ${fmt(d.dS,4)} kJ/K.`),
+    tr(`Comprimir <b>${gasLbl}</b> a ${fmt(d.T1,1)} K fijos (<b>${procLbl}</b>) exige evacuar Q = ${fmt(d.Q,2)} kJ para compensar W = ${fmt(d.W,2)} kJ sin subir U, con ΔS = ${fmt(d.dS,4)} kJ/K.`,
+       `Compressing <b>${gasLbl}</b> at fixed ${fmt(d.T1,1)} K (<b>${procLbl}</b>) requires rejecting Q = ${fmt(d.Q,2)} kJ to offset W = ${fmt(d.W,2)} kJ without raising U, giving ΔS = ${fmt(d.dS,4)} kJ/K.`)
+   ];
+  }else{
+   bodyVariants=[
+    tr(`Como V<sub>2</sub> = V<sub>1</sub> y T<sub>2</sub> = T<sub>1</sub> en este <b>${procLbl}</b> con <b>${gasLbl}</b>, el estado no cambia y no hay calor ni trabajo (Q = W = 0 kJ, ΔS = 0).`,
+       `With V<sub>2</sub> = V<sub>1</sub> and T<sub>2</sub> = T<sub>1</sub> in this <b>${procLbl}</b> with <b>${gasLbl}</b>, the state is unchanged with zero heat or work (Q = W = 0 kJ, ΔS = 0).`)
+   ];
+  }
+ }else if(isIsob){
+  if(isExp){
+   bodyVariants=[
+    tr(`A presión constante de ${fmt(d.P1,1)} kPa (<b>${procLbl}</b>), el calor que entra a <b>${gasLbl}</b> (Q = ΔH = +${fmt(d.Q,2)} kJ) se reparte entre subir su energía interna (ΔU = +${fmt(d.dU,2)} kJ, de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K) y mover el émbolo (W = +${fmt(d.W,2)} kJ), con ΔS = +${fmt(d.dS,4)} kJ/K.`,
+       `At constant ${fmt(d.P1,1)} kPa (<b>${procLbl}</b>), heat entering <b>${gasLbl}</b> (Q = ΔH = +${fmt(d.Q,2)} kJ) goes into raising internal energy (ΔU = +${fmt(d.dU,2)} kJ, from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K) and moving the piston (W = +${fmt(d.W,2)} kJ), with ΔS = +${fmt(d.dS,4)} kJ/K.`),
+    tr(`Calentar <b>${gasLbl}</b> a ${fmt(d.P1,1)} kPa fijos (<b>${procLbl}</b>) lleva T de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K (ΔU = +${fmt(d.dU,2)} kJ) y desplaza el émbolo entregando W = +${fmt(d.W,2)} kJ a partir de Q = ΔH = +${fmt(d.Q,2)} kJ, con ΔS = +${fmt(d.dS,4)} kJ/K.`,
+       `Heating <b>${gasLbl}</b> at fixed ${fmt(d.P1,1)} kPa (<b>${procLbl}</b>) takes T from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K (ΔU = +${fmt(d.dU,2)} kJ) and moves the piston delivering W = +${fmt(d.W,2)} kJ from Q = ΔH = +${fmt(d.Q,2)} kJ, with ΔS = +${fmt(d.dS,4)} kJ/K.`),
+    tr(`En esta expansión isobárica (<b>${procLbl}</b>) de <b>${gasLbl}</b>, la demanda calórica Q = ΔH = +${fmt(d.Q,2)} kJ cubre tanto el calentamiento hasta ${fmt(d.T2,1)} K (ΔU = +${fmt(d.dU,2)} kJ) como el trabajo W = +${fmt(d.W,2)} kJ, con ΔS = +${fmt(d.dS,4)} kJ/K.`,
+       `In this isobaric expansion (<b>${procLbl}</b>) of <b>${gasLbl}</b>, heat input Q = ΔH = +${fmt(d.Q,2)} kJ covers both heating to ${fmt(d.T2,1)} K (ΔU = +${fmt(d.dU,2)} kJ) and work W = +${fmt(d.W,2)} kJ, with ΔS = +${fmt(d.dS,4)} kJ/K.`)
+   ];
+  }else if(isComp){
+   bodyVariants=[
+    tr(`En este <b>${procLbl}</b> a ${fmt(d.P1,1)} kPa con <b>${gasLbl}</b>, la compresión (W = ${fmt(d.W,2)} kJ) y la salida de calor (Q = ΔH = ${fmt(d.Q,2)} kJ) reducen la energía interna en ΔU = ${fmt(d.dU,2)} kJ y enfrían el gas de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K, con ΔS = ${fmt(d.dS,4)} kJ/K.`,
+       `In this <b>${procLbl}</b> at ${fmt(d.P1,1)} kPa with <b>${gasLbl}</b>, compression (W = ${fmt(d.W,2)} kJ) and heat rejection (Q = ΔH = ${fmt(d.Q,2)} kJ) lower internal energy by ΔU = ${fmt(d.dU,2)} kJ and cool the gas from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K, with ΔS = ${fmt(d.dS,4)} kJ/K.`),
+    tr(`Al enfriar <b>${gasLbl}</b> a presión fija (<b>${procLbl}</b>), cede Q = ΔH = ${fmt(d.Q,2)} kJ mientras el émbolo comprime el gas (W = ${fmt(d.W,2)} kJ), bajando ΔU en ${fmt(d.dU,2)} kJ y ΔS en ${fmt(d.dS,4)} kJ/K.`,
+       `Cooling <b>${gasLbl}</b> at fixed pressure (<b>${procLbl}</b>) rejects Q = ΔH = ${fmt(d.Q,2)} kJ as the piston compresses the gas (W = ${fmt(d.W,2)} kJ), lowering ΔU by ${fmt(d.dU,2)} kJ and ΔS by ${fmt(d.dS,4)} kJ/K.`)
+   ];
+  }else{
+   bodyVariants=[
+    tr(`Sin variación de volumen ni temperatura en este <b>${procLbl}</b> con <b>${gasLbl}</b>, resultan Q = W = ΔU = ΔH = 0 kJ y ΔS = 0 kJ/K.`,
+       `With no volume or temperature change in this <b>${procLbl}</b> with <b>${gasLbl}</b>, Q = W = ΔU = ΔH = 0 kJ and ΔS = 0 kJ/K.`)
+   ];
+  }
+ }else if(d.process==='V'){
+  if(isHeat){
+   bodyVariants=[
+    tr(`Como el volumen no cambia (<b>${procLbl}</b>, V = ${fmt(d.V1,4)} m<sup>3</sup>), no hay trabajo de frontera (W = 0) y todo el calor que entra a <b>${gasLbl}</b> (Q = +${fmt(d.Q,2)} kJ) eleva su energía interna en ΔU = +${fmt(d.dU,2)} kJ, subiendo P de ${fmt(d.P1,1)} a ${fmt(d.P2,1)} kPa y T de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K (ΔS = +${fmt(d.dS,4)} kJ/K).`,
+       `With volume held fixed (<b>${procLbl}</b>, V = ${fmt(d.V1,4)} m<sup>3</sup>), boundary work is zero (W = 0) and all heat entering <b>${gasLbl}</b> (Q = +${fmt(d.Q,2)} kJ) raises internal energy by ΔU = +${fmt(d.dU,2)} kJ, taking P from ${fmt(d.P1,1)} to ${fmt(d.P2,1)} kPa and T from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K (ΔS = +${fmt(d.dS,4)} kJ/K).`),
+    tr(`Sin movimiento del émbolo (W = 0) en este <b>${procLbl}</b> de <b>${gasLbl}</b>, el aporte Q = +${fmt(d.Q,2)} kJ se traduce íntegramente en ΔU = +${fmt(d.dU,2)} kJ, aumentando la presión hasta ${fmt(d.P2,1)} kPa y la temperatura hasta ${fmt(d.T2,1)} K, con ΔS = +${fmt(d.dS,4)} kJ/K.`,
+       `With no piston motion (W = 0) in this <b>${procLbl}</b> of <b>${gasLbl}</b>, heat input Q = +${fmt(d.Q,2)} kJ goes wholly into ΔU = +${fmt(d.dU,2)} kJ, raising pressure to ${fmt(d.P2,1)} kPa and temperature to ${fmt(d.T2,1)} K, with ΔS = +${fmt(d.dS,4)} kJ/K.`),
+    tr(`Al calentar <b>${gasLbl}</b> a volumen constante (<b>${procLbl}</b>), todo Q = +${fmt(d.Q,2)} kJ acumula energía interna (ΔU = +${fmt(d.dU,2)} kJ) sin realizar trabajo (W = 0), elevando P y T con ΔS = +${fmt(d.dS,4)} kJ/K.`,
+       `Heating <b>${gasLbl}</b> at constant volume (<b>${procLbl}</b>) puts all Q = +${fmt(d.Q,2)} kJ into internal energy (ΔU = +${fmt(d.dU,2)} kJ) with zero work (W = 0), raising P and T with ΔS = +${fmt(d.dS,4)} kJ/K.`)
+   ];
+  }else if(isCool){
+   bodyVariants=[
+    tr(`En este enfriamiento isocórico (<b>${procLbl}</b>, W = 0) de <b>${gasLbl}</b>, extraer Q = ${fmt(d.Q,2)} kJ reduce ΔU en ${fmt(d.dU,2)} kJ, haciendo caer la presión de ${fmt(d.P1,1)} a ${fmt(d.P2,1)} kPa y la temperatura de ${fmt(d.T1,1)} a ${fmt(d.T2,1)} K (ΔS = ${fmt(d.dS,4)} kJ/K).`,
+       `In this isochoric cooling (<b>${procLbl}</b>, W = 0) of <b>${gasLbl}</b>, removing Q = ${fmt(d.Q,2)} kJ lowers ΔU by ${fmt(d.dU,2)} kJ, dropping pressure from ${fmt(d.P1,1)} to ${fmt(d.P2,1)} kPa and temperature from ${fmt(d.T1,1)} to ${fmt(d.T2,1)} K (ΔS = ${fmt(d.dS,4)} kJ/K).`),
+    tr(`Al retirarse calor (Q = ${fmt(d.Q,2)} kJ) a volumen fijo (<b>${procLbl}</b>) en <b>${gasLbl}</b>, cae la energía interna (ΔU = ${fmt(d.dU,2)} kJ) y baja la presión sin trabajo mecánico (W = 0), con ΔS = ${fmt(d.dS,4)} kJ/K.`,
+       `Removing heat (Q = ${fmt(d.Q,2)} kJ) at fixed volume (<b>${procLbl}</b>) for <b>${gasLbl}</b> lowers internal energy (ΔU = ${fmt(d.dU,2)} kJ) and pressure with no work (W = 0), giving ΔS = ${fmt(d.dS,4)} kJ/K.`)
+   ];
+  }else{
+   bodyVariants=[
+    tr(`Sin cambio de temperatura ni volumen en este <b>${procLbl}</b> de <b>${gasLbl}</b>, no hay intercambio de energía ni cambio de entropía (Q = W = ΔU = 0, ΔS = 0).`,
+       `With neither temperature nor volume changing in this <b>${procLbl}</b> on <b>${gasLbl}</b>, heat, work, ΔU, and ΔS are all zero.`)
+   ];
+  }
+ }else{
+  const nDisp=fmtThresh(nVal,3,1);
+  if(isExp){
+   if(nVal>1&&nVal<d.k){
+    bodyVariants=[
+     tr(`En este <b>${procLbl}</b> con <b>${gasLbl}</b> (1 &lt; n &lt; k), el gas se expande entregando W = +${fmt(d.W,2)} kJ y absorbiendo calor Q = +${fmt(d.Q,2)} kJ, pero aun así baja su temperatura (ΔU = ${fmt(d.dU,2)} kJ) porque el trabajo de expansión supera al calor ingresado.`,
+        `In this <b>${procLbl}</b> with <b>${gasLbl}</b> (1 &lt; n &lt; k), the gas expands delivering W = +${fmt(d.W,2)} kJ and absorbing heat Q = +${fmt(d.Q,2)} kJ, yet its temperature still drops (ΔU = ${fmt(d.dU,2)} kJ) because expansion work exceeds heat input.`),
+     tr(`Aunque entra calor (Q = +${fmt(d.Q,2)} kJ) durante la expansión de <b>${gasLbl}</b> en este <b>${procLbl}</b>, el trabajo entregado (W = +${fmt(d.W,2)} kJ) es mayor y el gas se enfría (ΔU = ${fmt(d.dU,2)} kJ), rasgo propio de 1 &lt; n &lt; k.`,
+        `Even with heat entering (Q = +${fmt(d.Q,2)} kJ) as <b>${gasLbl}</b> expands in this <b>${procLbl}</b>, work output (W = +${fmt(d.W,2)} kJ) is larger and the gas cools (ΔU = ${fmt(d.dU,2)} kJ), characteristic of 1 &lt; n &lt; k.`)
+    ];
+   }else if(nVal>d.k){
+    bodyVariants=[
+     tr(`Con n = ${nDisp} &gt; k en este <b>${procLbl}</b> de <b>${gasLbl}</b>, la caída de presión al expandirse es más pronunciada que en un caso adiabático: entrega W = +${fmt(d.W,2)} kJ y además cede calor (Q = ${fmt(d.Q,2)} kJ), con ΔU = ${fmt(d.dU,2)} kJ.`,
+        `With n = ${nDisp} &gt; k in this <b>${procLbl}</b> on <b>${gasLbl}</b>, pressure drops more steeply on expansion than adiabatically: it delivers W = +${fmt(d.W,2)} kJ while also rejecting heat (Q = ${fmt(d.Q,2)} kJ), with ΔU = ${fmt(d.dU,2)} kJ.`),
+     tr(`Durante esta expansión politrópica (<b>${procLbl}</b>, n &gt; k) de <b>${gasLbl}</b>, el gas realiza trabajo W = +${fmt(d.W,2)} kJ y rechaza calor Q = ${fmt(d.Q,2)} kJ, reduciendo su energía interna en ΔU = ${fmt(d.dU,2)} kJ.`,
+        `During this polytropic expansion (<b>${procLbl}</b>, n &gt; k) of <b>${gasLbl}</b>, the gas does work W = +${fmt(d.W,2)} kJ and rejects heat Q = ${fmt(d.Q,2)} kJ, lowering internal energy by ΔU = ${fmt(d.dU,2)} kJ.`)
+    ];
+   }else{
+    bodyVariants=[
+     tr(`En este <b>${procLbl}</b> de <b>${gasLbl}</b>, el calor suministrado (Q = +${fmt(d.Q,2)} kJ) impulsa el trabajo de expansión (W = +${fmt(d.W,2)} kJ) y eleva la energía interna en ΔU = +${fmt(d.dU,2)} kJ.`,
+        `In this <b>${procLbl}</b> on <b>${gasLbl}</b>, supplied heat (Q = +${fmt(d.Q,2)} kJ) drives expansion work (W = +${fmt(d.W,2)} kJ) and raises internal energy by ΔU = +${fmt(d.dU,2)} kJ.`),
+     tr(`Al expandirse <b>${gasLbl}</b> bajo este <b>${procLbl}</b>, el ingreso de Q = +${fmt(d.Q,2)} kJ se divide entre la entrega de trabajo W = +${fmt(d.W,2)} kJ y el aumento de energía interna ΔU = +${fmt(d.dU,2)} kJ.`,
+        `As <b>${gasLbl}</b> expands under this <b>${procLbl}</b>, heat input Q = +${fmt(d.Q,2)} kJ splits between work delivered W = +${fmt(d.W,2)} kJ and internal energy gain ΔU = +${fmt(d.dU,2)} kJ.`)
+    ];
+   }
+  }else if(isComp){
+   bodyVariants=[
+    tr(`En esta compresión politrópica (<b>${procLbl}</b>) de <b>${gasLbl}</b>, el trabajo recibido (W = ${fmt(d.W,2)} kJ) se distribuye entre el cambio de energía interna (ΔU = ${fmt(d.dU,2)} kJ) y el calor intercambiado (Q = ${fmt(d.Q,2)} kJ).`,
+       `In this polytropic compression (<b>${procLbl}</b>) of <b>${gasLbl}</b>, work input (W = ${fmt(d.W,2)} kJ) divides between internal energy change (ΔU = ${fmt(d.dU,2)} kJ) and heat transferred (Q = ${fmt(d.Q,2)} kJ).`),
+    tr(`Comprimir <b>${gasLbl}</b> en este <b>${procLbl}</b> reparte el trabajo W = ${fmt(d.W,2)} kJ entre modificar ΔU en ${fmt(d.dU,2)} kJ e intercambiar Q = ${fmt(d.Q,2)} kJ con el entorno.`,
+       `Compressing <b>${gasLbl}</b> in this <b>${procLbl}</b> splits work W = ${fmt(d.W,2)} kJ between changing ΔU by ${fmt(d.dU,2)} kJ and exchanging Q = ${fmt(d.Q,2)} kJ with surroundings.`)
+   ];
+  }else{
+   bodyVariants=[
+    tr(`Sin variación de volumen en este <b>${procLbl}</b> de <b>${gasLbl}</b>, los estados inicial y final coinciden: Q = W = ΔU = 0 kJ y ΔS = 0 kJ/K.`,
+       `With zero volume change in this <b>${procLbl}</b> on <b>${gasLbl}</b>, initial and final states coincide: Q = W = ΔU = 0 kJ and ΔS = 0 kJ/K.`)
+   ];
+  }
+ }
+
+ const dsVariants=[
+  tr(`La entropía del gas varía en ΔS = ${fmt(d.dS,4)} kJ/K.`,
+     `Gas entropy changes by ΔS = ${fmt(d.dS,4)} kJ/K.`),
+  tr(`El cambio entrópico del sistema es ΔS = ${fmt(d.dS,4)} kJ/K.`,
+     `The system's entropy change is ΔS = ${fmt(d.dS,4)} kJ/K.`),
+  tr(`En términos entrópicos, ΔS resulta de ${fmt(d.dS,4)} kJ/K.`,
+     `In entropy terms, ΔS comes to ${fmt(d.dS,4)} kJ/K.`)
+ ];
+
+ const chosenBody = pickVariant(bodyVariants, d, 41);
+ const chosenDs = (d.isAdiabaticLimit || chosenBody.includes('ΔS')) ? '' : ` ${pickVariant(dsVariants, d, 67)}`;
+ return `${chosenBody}${chosenDs} ${sNote}`;
+}
+
+function systemCharacterization(d){
+ const isRigid=d.process==='V';
+ const gasLbl=activeGasName();
+ const procLbl=activeProcessLabel(d);
+
+ const sysVariants=isRigid
+  ?[
+    tr(`Masa fija de ${fmt(d.m,3)} kg de <b>${gasLbl}</b> encerrada en un cilindro rígido e impermeable durante un <b>${procLbl}</b>.`,
+       `Fixed mass of ${fmt(d.m,3)} kg of <b>${gasLbl}</b> held in a rigid, impermeable cylinder under a <b>${procLbl}</b>.`),
+    tr(`Sistema cerrado con inventario constante de ${fmt(d.m,3)} kg de <b>${gasLbl}</b>; la cámara no cambia de volumen (<b>${procLbl}</b>).`,
+       `Closed system with a constant inventory of ${fmt(d.m,3)} kg of <b>${gasLbl}</b>; chamber volume stays fixed (<b>${procLbl}</b>).`),
+    tr(`El volumen de control sigue a ${fmt(d.m,3)} kg de <b>${gasLbl}</b> en un recinto cerrado y sin desplazamiento de frontera (<b>${procLbl}</b>).`,
+       `Control mass tracks ${fmt(d.m,3)} kg of <b>${gasLbl}</b> inside a closed chamber with no boundary motion (<b>${procLbl}</b>).`)
+   ]
+  :[
+    tr(`Masa fija de ${fmt(d.m,3)} kg de <b>${gasLbl}</b> contenida en un cilindro-émbolo cerrado bajo un <b>${procLbl}</b>.`,
+       `Fixed mass of ${fmt(d.m,3)} kg of <b>${gasLbl}</b> inside a closed piston-cylinder under a <b>${procLbl}</b>.`),
+    tr(`Sistema cerrado con ${fmt(d.m,3)} kg de <b>${gasLbl}</b> sin intercambio de materia; el émbolo acompaña el <b>${procLbl}</b>.`,
+       `Closed system holding ${fmt(d.m,3)} kg of <b>${gasLbl}</b> with no mass crossing; the piston tracks the <b>${procLbl}</b>.`),
+    tr(`Recinto cerrado de ${fmt(d.m,3)} kg de <b>${gasLbl}</b> donde la masa permanece constante a lo largo del <b>${procLbl}</b>.`,
+       `Closed chamber with ${fmt(d.m,3)} kg of <b>${gasLbl}</b> keeping mass fixed throughout the <b>${procLbl}</b>.`)
+   ];
+
+ let boundaryVariants;
+ if(d.isAdiabaticLimit){
+  boundaryVariants=[
+   tr(`Aislamiento térmico en la frontera (Q = 0) y trabajo mecánico de frontera W = ${fmt(d.W,2)} kJ.`,
+      `Thermal insulation at the boundary (Q = 0) with mechanical boundary work W = ${fmt(d.W,2)} kJ.`),
+   tr(`Sin paso de calor hacia o desde el entorno (Q = 0); la interacción energética se da por trabajo W = ${fmt(d.W,2)} kJ.`,
+      `No heat crossing to or from surroundings (Q = 0); energy crosses via boundary work W = ${fmt(d.W,2)} kJ.`),
+   tr(`Frontera adiabática (Q = 0) que solo intercambia trabajo W = ${fmt(d.W,2)} kJ con el exterior.`,
+      `Adiabatic boundary (Q = 0) exchanging only work W = ${fmt(d.W,2)} kJ with the surroundings.`)
+  ];
+ }else if(isRigid){
+  boundaryVariants=[
+   tr(`Frontera inmóvil (W = 0) con intercambio térmico neto Q = ${fmt(d.Q,2)} kJ.`,
+      `Stationary boundary (W = 0) with net heat transfer Q = ${fmt(d.Q,2)} kJ.`),
+   tr(`No hay trabajo de frontera (W = 0); todo el intercambio con los alrededores es calor Q = ${fmt(d.Q,2)} kJ.`,
+      `Zero boundary work (W = 0); all interaction with surroundings is heat Q = ${fmt(d.Q,2)} kJ.`),
+   tr(`Émbolo bloqueado sin trabajo mecánico (W = 0) y flujo calórico Q = ${fmt(d.Q,2)} kJ a través de la pared.`,
+      `Piston locked with no mechanical work (W = 0) and heat flow Q = ${fmt(d.Q,2)} kJ across the wall.`)
+  ];
+ }else{
+  boundaryVariants=[
+   tr(`Intercambio simultáneo de calor Q = ${fmt(d.Q,2)} kJ y trabajo de frontera W = ${fmt(d.W,2)} kJ.`,
+      `Simultaneous heat transfer Q = ${fmt(d.Q,2)} kJ and boundary work W = ${fmt(d.W,2)} kJ.`),
+   tr(`El gas intercambia Q = ${fmt(d.Q,2)} kJ en forma de calor y W = ${fmt(d.W,2)} kJ por movimiento de frontera.`,
+      `The gas exchanges Q = ${fmt(d.Q,2)} kJ as heat and W = ${fmt(d.W,2)} kJ through boundary motion.`),
+   tr(`Flujos en la frontera: calor Q = ${fmt(d.Q,2)} kJ y trabajo mecánico W = ${fmt(d.W,2)} kJ.`,
+      `Boundary exchanges: heat Q = ${fmt(d.Q,2)} kJ and mechanical work W = ${fmt(d.W,2)} kJ.`)
+  ];
+ }
+
+ return {
+  sysDesc: pickVariant(sysVariants, d, 11),
+  boundaryDesc: pickVariant(boundaryVariants, d, 29)
+ };
+}
+function stateComparison(d){
+ return `<table class="state-compare"><thead><tr><th>${tr('Variable','Variable')}</th><th>${tr('Inicial (1)','Initial (1)')}</th><th>${tr('Final (2)','Final (2)')}</th></tr></thead><tbody><tr><td>P (kPa)</td><td>${fmt(d.P1,3)}</td><td>${fmt(d.P2,3)}</td></tr><tr><td>V (m<sup>3</sup>)</td><td>${fmt(d.V1,5)}</td><td>${fmt(d.V2,5)}</td></tr><tr><td>v (m<sup>3</sup>/kg)</td><td>${fmt(d.v1,5)}</td><td>${fmt(d.v2,5)}</td></tr><tr><td>T (K)</td><td>${fmt(d.T1,3)}</td><td>${fmt(d.T2,3)}</td></tr></tbody></table>`;
+}
+function renderSystemCardBody(d){
+ const sysChar=systemCharacterization(d);
+ return `<p><b>${tr('Sistema cerrado (masa de control):','Closed system (control mass):')}</b> ${sysChar.sysDesc}</p><p><b>${tr('Interacciones en la frontera:','Boundary interactions:')}</b> ${sysChar.boundaryDesc}</p><p><b>${tr('Modelo idealizado:','Idealized model:')}</b> Pv = RT, c<sub>v</sub> = ${fmt(d.cv,4)} kJ/(kg·K), c<sub>p</sub> = ${fmt(d.cp,4)} kJ/(kg·K); sin energía cinética ni potencial (ΔE<sub>c</sub> = ΔE<sub>p</sub> = 0).</p><div class="interp-box"><b>${tr('Interpretación física de los resultados:','Physical interpretation of results:')}</b> ${processInterpretation(d)}</div><p class="small muted card-footer-note" style="padding-top:6px"><button type="button" class="link-btn small" data-tab="4">${tr('Ver hipótesis, casos particulares y validez →','View assumptions, special cases & validity →')}</button></p>`;
+}
+function renderLaw1CardBody(d){
+ const max=Math.max(Math.abs(d.Q),Math.abs(d.W),Math.abs(d.dU),Math.abs(d.dH),1);
+ const dir=(x,inText,outText)=>Math.abs(x)<1e-10?tr('Sin transferencia','No transfer'):x>0?inText:outText;
+ const qNote=dir(d.Q,tr('Entra al gas','Into gas'),tr('Sale del gas','Out of gas'));
+ const wNote=dir(d.W,tr('Sale del gas (expansión)','Out of gas (expansion)'),tr('Entra al gas (compresión)','Into gas (compression)'));
+ const uNote=d.dU>1e-10?tr('Aumenta U','U increases'):d.dU< -1e-10?tr('Disminuye U','U decreases'):tr('Sin cambio','No change');
+ return `<div class="eq">ΔU + ΔE<sub>c</sub> + ΔE<sub>p</sub> = Q − W &nbsp;(ΔE<sub>c</sub> = ΔE<sub>p</sub> = 0) &nbsp;⇒&nbsp; Q = ΔU + W</div>${energyBar(tr('Calor, Q','Heat, Q'),d.Q,max,'heat',qNote)}${energyBar(tr('Trabajo, W','Work, W'),d.W,max,'work',wNote)}${energyBar(tr('Energía interna, ΔU','Internal energy, ΔU'),d.dU,max,'internal',uNote)}<div class="table-wrap"><table><tr><th>${tr('Propiedad derivada','Derived property')}</th><th>${tr('Resultado','Result')}</th></tr><tr><td><b>ΔH</b> (${tr('cambio de entalpía','enthalpy change')})</td><td><b>${fmt(d.dH,4)} kJ</b></td></tr></table></div><p class="small muted card-footer-note">${tr('ΔU y ΔH se determinan a partir de T<sub>1</sub> y T<sub>2</sub>; U y H absolutos dependen del estado de referencia.','ΔU and ΔH are determined from T<sub>1</sub> y T<sub>2</sub>; absolute U and H depend on the reference state.')}</p>`;
+}
+function renderLaw2CardBody(d){
+ const sGenOk=d.Sgen>=-1e-7;
+ const possible=sGenOk&&d.thermalDirectionValid;
+ const dirWarn=tr('Advertencia (comprobación numérica aproximada por tramos): el sentido del calor en algún tramo contradice el gradiente entre el foco a T<sub>b</sub> y el gas.','Warning (approximate segment-wise numerical check): heat-flow direction in at least one segment conflicts with the gradient between the reservoir at T<sub>b</sub> and the gas.');
+ const sGenBad=tr('Resultado no admisible bajo el modelo: S<sub>gen</sub> < 0. Revisa T<sub>b</sub> y los datos.','Result inadmissible under the model: S<sub>gen</sub> < 0. Check T<sub>b</sub> and the inputs.');
+ const statusMsg=possible
+  ?tr('Balance global compatible con la segunda ley (S<sub>gen</sub> ≥ 0 dentro de tolerancia) y comprobación aproximada de sentido térmico sin contradicción.','Global balance compatible with second law (S<sub>gen</sub> ≥ 0 within tolerance) and approximate thermal direction check shows no contradiction.')
+  :(!sGenOk&&!d.thermalDirectionValid?`${sGenBad} ${dirWarn}`:(!sGenOk?sGenBad:dirWarn));
+ return `<div class="eq">ΔS = Q/T<sub>b</sub> + S<sub>gen</sub></div><div class="metrics"><div class="metric" style="border-top:3px solid var(--accent)"><span>ΔS</span><b>${fmt(d.dS,5)}</b><span>kJ/K</span></div><div class="metric" style="border-top:3px solid var(--hot)"><span>Q/T<sub>b</sub></span><b>${fmt(d.Strans,5)}</b><span>kJ/K</span></div><div class="metric" style="border-top:3px solid ${possible?'var(--ok)':'var(--hot)'}"><span>S<sub>gen</sub></span><b style="color:${possible?'var(--ok)':'var(--hot)'}">${fmt(d.Sgen,5)}</b><span>kJ/K</span></div></div><div class="notice ${possible?'good':'bad'}">${statusMsg}</div><p class="small muted card-footer-note">${tr('Modelo didáctico: foco único a T<sub>b</sub> constante. La comprobación del sentido local del calor usa discretización en 100 tramos (aproximación numérica, no demostración exacta); S<sub>gen</sub> = ΔS − Q/T<sub>b</sub>. S<sub>gen</sub> ≈ 0 indica compatibilidad global bajo las hipótesis del modelo, no reversibilidad real garantizada.','Teaching model: single reservoir at constant T<sub>b</sub>. Local heat-direction check uses a 100-segment discretization (approximate numerical check, not an exact proof); S<sub>gen</sub> = ΔS − Q/T<sub>b</sub>. S<sub>gen</sub> ≈ 0 indicates global compatibility under model assumptions, not guaranteed real reversibility.')}</p>`;
+}
+function invalidInputNotice(d,id='simInvalidNotice'){
+ if(d.valid)return `<div id="${id}" class="notice bad input-domain-notice input-domain-banner hidden" role="alert" aria-live="assertive"></div>`;
+ return `<div id="${id}" class="notice bad input-domain-notice input-domain-banner" role="alert" aria-live="assertive"><div class="notice-title">⚠ ${tr('No se puede calcular con estos datos','Calculation is unavailable with these inputs')}</div><p>${d.errorReason||tr('Hay datos fuera del dominio del modelo. Revisa las entradas.','Some inputs are outside the model domain. Check the inputs.')}</p><button type="button" class="link-btn" data-tab="4">${tr('Consultar límites y supuestos del modelo →','Review model limits and assumptions →')}</button></div>`;
+}
+function syncInvalidInputNotice(d,id='simInvalidNotice'){
+ const host=$(id);
+ if(!host)return;
+ host.className=`notice bad input-domain-notice input-domain-banner${d.valid?' hidden':''}`;
+ host.innerHTML=d.valid?'':`<div class="notice-title">⚠ ${tr('No se puede calcular con estos datos','Calculation is unavailable with these inputs')}</div><p>${d.errorReason||tr('Hay datos fuera del dominio del modelo. Revisa las entradas.','Some inputs are outside the model domain. Check the inputs.')}</p><button type="button" class="link-btn" data-tab="4">${tr('Consultar límites y supuestos del modelo →','Review model limits and assumptions →')}</button>`;
+}
+function renderModelInputsCard(d,noticeId='simInvalidNotice',inputsHostId='simInputsHost'){
+ return `<section class="card card-inputs"><h2>${tr('Entradas del modelo','Model inputs')}</h2>${invalidInputNotice(d,noticeId)}<p class="sub">${tr('Modifica los parámetros; los resultados se actualizan automáticamente.','Change the parameters; results update automatically.')}</p><div id="${inputsHostId}">${inputs()}</div><div class="actions" style="margin-top:9px"><button id="resetDefaultsBtn" class="small">↺ ${tr('Restaurar caso base','Reset defaults')}</button></div><div class="card-footer-note"><div class="notice small">${tr('Convención: Q > 0 entra al sistema; W > 0 es trabajo realizado por el gas.','Sign convention: Q > 0 enters the system; W > 0 is work done by the gas.')} <button type="button" class="link-btn" data-tab="4">${tr('Consultar casos particulares y validez del modelo →','Review special cases & model validity →')}</button></div></div></section>`;
+}
+function overview(d){
+ const isOk=d.valid;
+ return `<div id="simDashboard" class="dash-layout ${isOk?'':'dash-layout-invalid'}">
+  <div class="dash-col">
+   ${renderModelInputsCard(d,'simInvalidNotice','simInputsHost')}
+   <section id="simStatesCard" class="card card-states ${isOk?'':'hidden'}"><h2>${tr('Comparación de estados','State comparison')}</h2><div id="simStatesHost">${isOk?stateComparison(d):''}</div><p class="small muted card-footer-note">${tr('Propiedades intensivas y extensivas en los estados de equilibrio 1 y 2.','Intensive and extensive properties at equilibrium states 1 and 2.')}</p></section>
+  </div>
+  <div id="simMidCol" class="dash-col ${isOk?'':'hidden'}">
+   <section class="card card-sim"><h2>${tr('Proceso y estado final','Process and final state')}</h2><div id="simPistonHost">${isOk?piston(d,simProgress):''}</div><div class="sim-controls"><button id="playSim" class="primary" aria-pressed="false" title="${tr('Iniciar o reanudar simulación','Start or resume simulation')}">▶ ${tr('Simular','Play')}</button><button id="pauseSim" aria-pressed="false" title="${tr('Pausar simulación','Pause simulation')}">Ⅱ ${tr('Pausar','Pause')}</button><button id="resetSim">↺ ${tr('Reiniciar','Reset')}</button><input id="simSeek" type="range" min="0" max="100" value="${Math.round(simProgress*100)}" aria-label="${tr('Avance de simulación','Simulation progress')}"><span class="sim-pct" data-sim-pct>${Math.round(simProgress*100)}%</span></div></section>
+   <section class="card card-system"><h2>${tr('Caracterización del sistema','System characterization')}</h2><div id="simSystemHost">${isOk?renderSystemCardBody(d):''}</div></section>
+  </div>
+  <div id="simRightCol" class="dash-col ${isOk?'':'hidden'}">
+   <section class="card card-law1"><h2>${tr('Primera ley: balance de energía','First law: energy balance')}</h2><div id="simLaw1Host">${isOk?renderLaw1CardBody(d):''}</div></section>
+   <section class="card card-law2"><h2>${tr('Segunda ley: balance de entropía','Second law: entropy balance')}</h2><div id="simLaw2Host">${isOk?renderLaw2CardBody(d):''}</div></section>
+  </div>
+ </div>`;
+}
+function getChartFramePoint(d,f,xkey,ykey){
+ const map={V:f.V,P:f.P,T:f.T,S:f.dSinst};
+ return {xv:map[xkey],yv:map[ykey]};
+}
+function chartSvg(d,xkey,ykey,xlabel,ylabel,shadeArea=false){
+ const vals=d.points.map(p=>p[xkey]),ys=d.points.map(p=>p[ykey]);
+ let xmin=Math.min(...vals),xmax=Math.max(...vals),ymin=Math.min(...ys),ymax=Math.max(...ys);
+ if(shadeArea&&ykey==='P'&&Math.min(...ys)>=0)ymin=0;
+ if(Math.abs(xmax-xmin)<1e-12){const pad=Math.max(0.05,Math.abs(xmin)*0.25);xmax=xmin+pad;xmin=xkey==='S'?xmin-pad:Math.max(0,xmin-pad)}
+ if(Math.abs(ymax-ymin)<1e-12){const pad=Math.max(0.05,Math.abs(ymin)*0.25);ymax=ymin+pad;ymin=ykey==='S'?ymin-pad:Math.max(0,ymin-pad)}
+ const X0=62,X1=452,W=X1-X0,Y0=26,Y1=222,H=Y1-Y0;
+ const px=x=>X0+(x-xmin)/(xmax-xmin)*W,py=y=>Y1-(y-ymin)/(ymax-ymin)*H;
+ const path=d.points.map((p,i)=>(i?'L':'M')+px(p[xkey]).toFixed(2)+' '+py(p[ykey]).toFixed(2)).join(' ');
+ const hasSpan=Math.abs(vals.at(-1)-vals[0])>1e-9;
+ const polyPts=d.points.map(p=>`${px(p[xkey]).toFixed(2)},${py(p[ykey]).toFixed(2)}`).join(' ');
+ const gradId=`grad_${xkey}_${ykey}`;
+ const x0=px(vals[0]),y0=py(ys[0]),x1=px(vals.at(-1)),y1=py(ys.at(-1));
+ const xMid=(X0+X1)/2,yMid=(Y0+Y1)/2;
+ const gridLines=`<line class="grid-line" x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}"/><line class="grid-line" x1="${X0}" y1="${(Y0+yMid)/2}" x2="${X1}" y2="${(Y0+yMid)/2}"/><line class="grid-line" x1="${X0}" y1="${yMid}" x2="${X1}" y2="${yMid}"/><line class="grid-line" x1="${X0}" y1="${(yMid+Y1)/2}" x2="${X1}" y2="${(yMid+Y1)/2}"/><line class="grid-line" x1="${(X0+xMid)/2}" y1="${Y0}" x2="${(X0+xMid)/2}" y2="${Y1}"/><line class="grid-line" x1="${xMid}" y1="${Y0}" x2="${xMid}" y2="${Y1}"/><line class="grid-line" x1="${(xMid+X1)/2}" y1="${Y0}" x2="${(xMid+X1)/2}" y2="${Y1}"/><line class="grid-line" x1="${X1}" y1="${Y0}" x2="${X1}" y2="${Y1}"/>`;
+ const ticks=`<line class="axis" x1="${X0}" y1="${Y1}" x2="${X0}" y2="${Y1+4}"/><line class="axis" x1="${xMid}" y1="${Y1}" x2="${xMid}" y2="${Y1+4}"/><line class="axis" x1="${X1}" y1="${Y1}" x2="${X1}" y2="${Y1+4}"/><line class="axis" x1="${X0-4}" y1="${Y0}" x2="${X0}" y2="${Y0}"/><line class="axis" x1="${X0-4}" y1="${yMid}" x2="${X0}" y2="${yMid}"/><line class="axis" x1="${X0-4}" y1="${Y1}" x2="${X0}" y2="${Y1}"/>`;
+ const shade=shadeArea&&hasSpan?`<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.28"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.08"/></linearGradient></defs><polygon points="${x0.toFixed(2)},${Y1} ${polyPts} ${x1.toFixed(2)},${Y1}" fill="url(#${gradId})" opacity="0.32"/><line class="proj-line" x1="${x0.toFixed(2)}" y1="${y0.toFixed(2)}" x2="${x0.toFixed(2)}" y2="${Y1}"/><line class="proj-line" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x1.toFixed(2)}" y2="${Y1}"/>`:'';
+ let dirArrow='';
+ const mIdx=Math.floor(d.points.length/2);
+ const pA=d.points[Math.max(0,mIdx-3)],pB=d.points[Math.min(d.points.length-1,mIdx+3)];
+ const ax=px(pB[xkey])-px(pA[xkey]),ay=py(pB[ykey])-py(pA[ykey]);
+ if(Math.hypot(ax,ay)>6){
+  const mx=px(d.points[mIdx][xkey]),my=py(d.points[mIdx][ykey]);
+  const ang=(Math.atan2(ay,ax)*180/Math.PI).toFixed(1);
+  dirArrow=`<polygon points="-6,-4.5 6,0 -6,4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="1.2" transform="translate(${mx.toFixed(2)},${my.toFixed(2)}) rotate(${ang})"/>`;
+ }
+ const f=getSimFrameData(d,simProgress);
+ const fp=getChartFramePoint(d,f,xkey,ykey);
+ const scx=px(fp.xv),scy=py(fp.yv);
+ let liveShade='';
+ if(shadeArea&&hasSpan&&simProgress>0){
+  const expanding=d.V2>=d.V1;
+  const subPts=d.points.filter(p=>expanding?p.V<=f.V+1e-12:p.V>=f.V-1e-12).map(p=>`${px(p[xkey]).toFixed(2)},${py(p[ykey]).toFixed(2)}`);
+  subPts.push(`${scx.toFixed(2)},${scy.toFixed(2)}`);
+  liveShade=`<polygon id="diagShade_${xkey}_${ykey}" points="${x0.toFixed(2)},${Y1} ${subPts.join(' ')} ${scx.toFixed(2)},${Y1}" fill="url(#${gradId})"/>`;
+ }else if(shadeArea&&hasSpan){
+  liveShade=`<polygon id="diagShade_${xkey}_${ykey}" points="" fill="url(#${gradId})"/>`;
+ }
+ const syncMarker=`${liveShade}<line id="diagProjX_${xkey}_${ykey}" x1="${scx.toFixed(2)}" y1="${scy.toFixed(2)}" x2="${scx.toFixed(2)}" y2="${Y1}" stroke="var(--hot)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.72"/><line id="diagProjY_${xkey}_${ykey}" x1="${X0}" y1="${scy.toFixed(2)}" x2="${scx.toFixed(2)}" y2="${scy.toFixed(2)}" stroke="var(--hot)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.72"/><circle id="diagRing_${xkey}_${ykey}" cx="${scx.toFixed(2)}" cy="${scy.toFixed(2)}" r="9" fill="var(--hot)" opacity="0.22"/><circle id="diagDot_${xkey}_${ykey}" cx="${scx.toFixed(2)}" cy="${scy.toFixed(2)}" r="5" fill="var(--hot)" stroke="var(--card)" stroke-width="2"/>`;
+ const baseTagPos=(x,y)=>{
+  const nearRight=x>X1-26;
+  const nearTop=y<Y0+18;
+  const tx=nearRight?x-10:x+10;
+  const ty=nearTop?y+16:y-8;
+  const anchor=nearRight?'end':'start';
+  return {tx,ty,anchor};
+ };
+ const t1Raw=baseTagPos(x0,y0);
+ let t2Raw=baseTagPos(x1,y1);
+ if(Math.hypot(t2Raw.tx-t1Raw.tx,t2Raw.ty-t1Raw.ty)<22||Math.hypot(t2Raw.tx-x0,t2Raw.ty-y0)<14){
+  const cands=[
+   {tx:x1+10,ty:y1-8,anchor:'start'},
+   {tx:x1+10,ty:y1+16,anchor:'start'},
+   {tx:x1-10,ty:y1-8,anchor:'end'},
+   {tx:x1-10,ty:y1+16,anchor:'end'},
+   {tx:x1,ty:y1-12,anchor:'middle'},
+   {tx:x1,ty:y1+20,anchor:'middle'}
+  ].filter(c=>{
+   const minX=c.anchor==='end'?X0+14:(c.anchor==='middle'?X0+8:X0+4);
+   const maxX=c.anchor==='start'?X1-14:(c.anchor==='middle'?X1-8:X1-4);
+   return c.tx>=minX&&c.tx<=maxX&&c.ty>=Y0+13&&c.ty<=Y1-5;
+  });
+  let best=t2Raw,bestScore=-1;
+  for(const c of cands){
+   const dLbl=Math.hypot(c.tx-t1Raw.tx,c.ty-t1Raw.ty);
+   const dDot=Math.hypot(c.tx-x0,c.ty-y0);
+   const score=Math.min(dLbl,28)+Math.min(dDot,18)*0.5;
+   if(score>bestScore){bestScore=score;best=c;}
+  }
+  t2Raw=best;
+ }
+ const t1={tx:t1Raw.tx.toFixed(1),ty:t1Raw.ty.toFixed(1),anchor:t1Raw.anchor};
+ const t2={tx:t2Raw.tx.toFixed(1),ty:t2Raw.ty.toFixed(1),anchor:t2Raw.anchor};
+ const procAria=activeProcessLabel(d).replace(/<[^>]*>/g,'');
+ return `<svg class="chart" data-chart-x="${xkey}" data-chart-y="${ykey}" viewBox="0 0 480 282" role="img" aria-label="${ylabel} vs ${xlabel} — ${procAria}"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="var(--soft)" opacity="0.22" rx="3"/>${gridLines}${shade}<path class="axis" d="M${X0} ${Y0}V${Y1}H${X1}"/>${ticks}<path class="curve" d="${path}"/>${dirArrow}<circle class="dot-1" cx="${x0.toFixed(2)}" cy="${y0.toFixed(2)}" r="5.5"/><circle class="dot-2" cx="${x1.toFixed(2)}" cy="${y1.toFixed(2)}" r="5.5"/>${syncMarker}<text x="${X0}" y="${Y1+18}" text-anchor="start">${fmt(xmin,3)}</text><text x="${xMid}" y="${Y1+18}" text-anchor="middle">${fmt((xmin+xmax)/2,3)}</text><text x="${X1}" y="${Y1+18}" text-anchor="end">${fmt(xmax,3)}</text><text x="${X0-7}" y="${Y0+4}" text-anchor="end">${fmt(ymax,3)}</text><text x="${X0-7}" y="${yMid+4}" text-anchor="end">${fmt((ymin+ymax)/2,3)}</text><text x="${X0-7}" y="${Y1+4}" text-anchor="end">${fmt(ymin,3)}</text><text x="${xMid}" y="272" text-anchor="middle" font-weight="700">${xlabel}</text><text x="${X0}" y="16" fill="var(--accent)" font-weight="700">${ylabel}</text><text class="state-tag" x="${t1.tx}" y="${t1.ty}" text-anchor="${t1.anchor}">1</text><text class="state-tag" x="${t2.tx}" y="${t2.ty}" text-anchor="${t2.anchor}">2</text></svg>`;
+}
+function updateDiagramCharts(d,x){
+ const f=getSimFrameData(d,x);
+ const specs=[['V','P',true],['S','T',false],['P','T',false]];
+ const X0=62,X1=452,W=X1-X0,Y0=26,Y1=222,H=Y1-Y0;
+ for(const [xkey,ykey,shadeArea] of specs){
+  const dot=$(`diagDot_${xkey}_${ykey}`);
+  if(!dot)continue;
+  const vals=d.points.map(p=>p[xkey]),ys=d.points.map(p=>p[ykey]);
+  let xmin=Math.min(...vals),xmax=Math.max(...vals),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  if(shadeArea&&ykey==='P'&&Math.min(...ys)>=0)ymin=0;
+  if(Math.abs(xmax-xmin)<1e-12){const pad=Math.max(0.05,Math.abs(xmin)*0.25);xmax=xmin+pad;xmin=xkey==='S'?xmin-pad:Math.max(0,xmin-pad)}
+  if(Math.abs(ymax-ymin)<1e-12){const pad=Math.max(0.05,Math.abs(ymin)*0.25);ymax=ymin+pad;ymin=ykey==='S'?ymin-pad:Math.max(0,ymin-pad)}
+  const px=v=>X0+(v-xmin)/(xmax-xmin)*W,py=v=>Y1-(v-ymin)/(ymax-ymin)*H;
+  const fp=getChartFramePoint(d,f,xkey,ykey);
+  const scx=px(fp.xv),scy=py(fp.yv),x0=px(vals[0]);
+  const ring=$(`diagRing_${xkey}_${ykey}`),pxL=$(`diagProjX_${xkey}_${ykey}`),pyL=$(`diagProjY_${xkey}_${ykey}`),sh=$(`diagShade_${xkey}_${ykey}`);
+  dot.setAttribute('cx',scx.toFixed(2));dot.setAttribute('cy',scy.toFixed(2));
+  if(ring){ring.setAttribute('cx',scx.toFixed(2));ring.setAttribute('cy',scy.toFixed(2))}
+  if(pxL){pxL.setAttribute('x1',scx.toFixed(2));pxL.setAttribute('y1',scy.toFixed(2));pxL.setAttribute('x2',scx.toFixed(2));pxL.setAttribute('y2',Y1)}
+  if(pyL){pyL.setAttribute('x1',X0);pyL.setAttribute('y1',scy.toFixed(2));pyL.setAttribute('x2',scx.toFixed(2));pyL.setAttribute('y2',scy.toFixed(2))}
+  if(sh){
+   const hasSpan=Math.abs(vals.at(-1)-vals[0])>1e-9;
+   if(hasSpan&&x>0){
+    const expanding=d.V2>=d.V1;
+    const subPts=d.points.filter(p=>expanding?p.V<=f.V+1e-12:p.V>=f.V-1e-12).map(p=>`${px(p[xkey]).toFixed(2)},${py(p[ykey]).toFixed(2)}`);
+    subPts.push(`${scx.toFixed(2)},${scy.toFixed(2)}`);
+    sh.setAttribute('points',`${x0.toFixed(2)},${Y1} ${subPts.join(' ')} ${scx.toFixed(2)},${Y1}`);
+   }else{
+    sh.setAttribute('points','');
+   }
+  }
+ }
+}
+function diagrams(d){return `<div class="stack-wrap"><section class="card" style="padding:11px 16px">
+  <div class="sim-controls" style="margin:0">
+   <span class="small" style="font-weight:700;color:var(--accent)">${tr('Recorrido sincronizado (1 → 2):','Synchronized sweep (1 → 2):')}</span>
+   <button id="playSim" class="primary" aria-pressed="false" title="${tr('Iniciar o reanudar simulación','Start or resume simulation')}">▶ ${tr('Simular','Play')}</button>
+   <button id="pauseSim" aria-pressed="false" title="${tr('Pausar simulación','Pause simulation')}">Ⅱ ${tr('Pausar','Pause')}</button>
+   <button id="resetSim">↺ ${tr('Reiniciar','Reset')}</button>
+   <input id="simSeek" type="range" min="0" max="100" value="${Math.round(simProgress*100)}" aria-label="${tr('Avance de simulación','Simulation progress')}"><span class="sim-pct" data-sim-pct>${Math.round(simProgress*100)}%</span>
+  </div>
+ </section>
+ <div class="grid-3">
+  <section class="card">
+   <h2>${tr('Diagrama P–V','P–V Diagram')}</h2>
+   ${chartSvg(d,'V','P','V (m³)','P (kPa)',true)}
+   <div class="state-pills">
+    <div class="state-pill"><b>${tr('Estado 1','State 1')}</b>(${fmt(d.V1,4)} m<sup>3</sup>; ${fmt(d.P1,1)} kPa)</div>
+    <div class="state-pill"><b>${tr('Estado 2','State 2')}</b>(${fmt(d.V2,4)} m<sup>3</sup>; ${fmt(d.P2,1)} kPa)</div>
+   </div>
+   <p class="small muted card-footer-note">${tr('La curva morada indica la trayectoria cuasiequilibrada (1 → 2) y el área sombreada representa el trabajo de frontera W = ∫<sub>1</sub><sup>2</sup> P dV.','The purple curve shows the quasi-equilibrium path (1 → 2) and the shaded area represents boundary work W = ∫<sub>1</sub><sup>2</sup> P dV.')}</p>
+  </section>
+  <section class="card">
+   <h2>${tr('Diagrama T–S','T–S Diagram')}</h2>
+   ${chartSvg(d,'S','T','ΔS (kJ/K)','T (K)')}
+   <div class="state-pills">
+    <div class="state-pill"><b>${tr('Estado 1','State 1')}</b>(0 kJ/K; ${fmt(d.T1,1)} K)</div>
+    <div class="state-pill"><b>${tr('Estado 2','State 2')}</b>(${fmt(d.dS,4)} kJ/K; ${fmt(d.T2,1)} K)</div>
+   </div>
+   <p class="small muted card-footer-note">${tr('Muestra T frente al cambio de entropía ΔS del sistema (1 → 2). Distingue ΔS (propiedad del gas) de S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> (generación entrópica); no asocies el área bajo cualquier curva T–S a Q sin justificar reversibilidad.','Shows T versus system entropy change ΔS (1 → 2). Distinguishes ΔS (gas state property) from S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> (entropy generation); do not treat the area under an arbitrary T–S curve as Q without reversible conditions.')}</p>
+  </section>
+  <section class="card">
+   <h2>${tr('Diagrama T–P','T–P Diagram')}</h2>
+   ${chartSvg(d,'P','T','P (kPa)','T (K)')}
+   <div class="state-pills">
+    <div class="state-pill"><b>${tr('Estado 1','State 1')}</b>(${fmt(d.P1,1)} kPa; ${fmt(d.T1,1)} K)</div>
+    <div class="state-pill"><b>${tr('Estado 2','State 2')}</b>(${fmt(d.P2,1)} kPa; ${fmt(d.T2,1)} K)</div>
+   </div>
+   <p class="small muted card-footer-note">${tr('Relaciona presión y temperatura durante el proceso: permite reconocer la relación P–T impuesta por la trayectoria y comparar los estados inicial y final. En un gas ideal, a volumen específico constante P/T = R/v; no debe suponerse que esa relación aplica si v cambia.','Relates pressure and temperature during the process, showing the P–T relation imposed by the path and comparing initial and final states. For an ideal gas at constant specific volume, P/T = R/v; do not assume this relation when v changes.')}</p>
+  </section>
+ </div>
+</div>`}
+
+function equations(d){
+ const process=S.process,nVal=Number(S.n);
+ const isPolyIsob=process==='n'&&Math.abs(nVal)<1e-9;
+ const isPolyIso=process==='n'&&Math.abs(nVal-1)<1e-9;
+ const isPolyAdia=process==='n'&&Math.abs(nVal-d.k)<1e-9;
+ const kDisp=fmtThresh(d.k,3,1);
+ const nDisp=fmtThresh(nVal,3,1);
+ let procTitle,relEq,wDeriv,qDeriv,sDeriv,subBlock;
+
+ if(process==='T'||isPolyIso){
+  procTitle=isPolyIso
+   ?tr('Proceso politrópico con n = 1 (límite isotérmico, T = constante)','Polytropic process with n = 1 (isothermal limit, T = constant)')
+   :tr('Proceso isotérmico (T = constante)','Isothermal process (T = constant)');
+  relEq='T<sub>2</sub> = T<sub>1</sub>; &nbsp; P<sub>1</sub>V<sub>1</sub> = P<sub>2</sub>V<sub>2</sub>';
+  wDeriv='W = ∫<sub>1</sub><sup>2</sup> P dV = ∫<sub>1</sub><sup>2</sup> (mRT/V) dV = mRT<sub>1</sub> ln(V<sub>2</sub>/V<sub>1</sub>) = P<sub>1</sub>V<sub>1</sub> ln(P<sub>1</sub>/P<sub>2</sub>)';
+  qDeriv='ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>) = 0 &nbsp;⇒&nbsp; Q = ΔU + W = W';
+  sDeriv='ΔS = mc<sub>v</sub> ln(T<sub>2</sub>/T<sub>1</sub>) + mR ln(V<sub>2</sub>/V<sub>1</sub>) = mR ln(V<sub>2</sub>/V<sub>1</sub>)';
+  subBlock=`W = (${fmt(d.m,3)})(${fmt(d.R,4)})(${fmt(d.T1,2)}) ln(${fmt(d.V2,4)}/${fmt(d.V1,4)}) = <b>${fmt(d.W,4)} kJ</b><br>Q = W = <b>${fmt(d.Q,4)} kJ</b><br>ΔS = (${fmt(d.m,3)})(${fmt(d.R,4)}) ln(${fmt(d.V2,4)}/${fmt(d.V1,4)}) = <b>${fmt(d.dS,5)} kJ/K</b>`;
+ }else if(process==='P'||isPolyIsob){
+  procTitle=isPolyIsob
+   ?tr('Proceso politrópico con n = 0 (límite isobárico, P = constante)','Polytropic process with n = 0 (isobaric limit, P = constant)')
+   :tr('Proceso isobárico (P = constante)','Isobaric process (P = constant)');
+  relEq='P<sub>2</sub> = P<sub>1</sub>; &nbsp; V<sub>2</sub>/V<sub>1</sub> = T<sub>2</sub>/T<sub>1</sub>';
+  wDeriv='W = ∫<sub>1</sub><sup>2</sup> P dV = P(V<sub>2</sub> − V<sub>1</sub>) = mR(T<sub>2</sub> − T<sub>1</sub>)';
+  qDeriv='Q = ΔU + P(V<sub>2</sub> − V<sub>1</sub>) = ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>)';
+  sDeriv='ΔS = mc<sub>p</sub> ln(T<sub>2</sub>/T<sub>1</sub>) − mR ln(P<sub>2</sub>/P<sub>1</sub>) = mc<sub>p</sub> ln(T<sub>2</sub>/T<sub>1</sub>)';
+  subBlock=`W = (${fmt(d.P1,2)})(${fmt(d.V2,4)} − ${fmt(d.V1,4)}) = <b>${fmt(d.W,4)} kJ</b><br>Q = ΔH = (${fmt(d.m,3)})(${fmt(d.cp,4)})(${fmt(d.T2,2)} − ${fmt(d.T1,2)}) = <b>${fmt(d.Q,4)} kJ</b><br>ΔS = (${fmt(d.m,3)})(${fmt(d.cp,4)}) ln(${fmt(d.T2,2)}/${fmt(d.T1,2)}) = <b>${fmt(d.dS,5)} kJ/K</b>`;
+ }else if(process==='V'){
+  procTitle=tr('Proceso isocórico (V = constante)','Isochoric process (V = constant)');
+  relEq='V<sub>2</sub> = V<sub>1</sub>; &nbsp; P<sub>2</sub>/P<sub>1</sub> = T<sub>2</sub>/T<sub>1</sub>';
+  wDeriv='dV = 0 &nbsp;⇒&nbsp; W = ∫<sub>1</sub><sup>2</sup> P dV = 0';
+  qDeriv='Q = ΔU + W = ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>)';
+  sDeriv='ΔS = mc<sub>v</sub> ln(T<sub>2</sub>/T<sub>1</sub>) + mR ln(V<sub>2</sub>/V<sub>1</sub>) = mc<sub>v</sub> ln(T<sub>2</sub>/T<sub>1</sub>)';
+  subBlock=`W = <b>0 kJ</b>; &nbsp; Q = ΔU = (${fmt(d.m,3)})(${fmt(d.cv,4)})(${fmt(d.T2,2)} − ${fmt(d.T1,2)}) = <b>${fmt(d.Q,4)} kJ</b><br>ΔS = (${fmt(d.m,3)})(${fmt(d.cv,4)}) ln(${fmt(d.T2,2)}/${fmt(d.T1,2)}) = <b>${fmt(d.dS,5)} kJ/K</b>`;
+ }else if(process==='A'||isPolyAdia){
+  procTitle=isPolyAdia
+   ?tr(`Proceso politrópico con n = k = ${kDisp} (límite adiabático reversible)`,`Polytropic process with n = k = ${kDisp} (reversible adiabatic limit)`)
+   :tr('Proceso adiabático reversible (Q = 0)','Reversible adiabatic process (Q = 0)');
+  relEq=`Pv<sup>k</sup> = ${tr('cte','const')}; &nbsp; Tv<sup>k−1</sup> = ${tr('cte','const')}; &nbsp; T<sub>2</sub>/T<sub>1</sub> = (P<sub>2</sub>/P<sub>1</sub>)<sup>(k−1)/k</sup>`;
+  wDeriv='Q = 0 &nbsp;⇒&nbsp; W = −ΔU = mc<sub>v</sub>(T<sub>1</sub> − T<sub>2</sub>) = (P<sub>1</sub>V<sub>1</sub> − P<sub>2</sub>V<sub>2</sub>)/(k − 1)';
+  qDeriv=`Q = 0 &nbsp; (${tr('frontera térmicamente aislada','thermally insulated boundary')})`;
+  sDeriv='δQ<sub>rev</sub> = 0 &nbsp;⇒&nbsp; ΔS = 0, &nbsp; S<sub>gen</sub> = 0';
+  subBlock=`W = (${fmt(d.m,3)})(${fmt(d.cv,4)})(${fmt(d.T1,2)} − ${fmt(d.T2,2)}) = <b>${fmt(d.W,4)} kJ</b><br>Q = <b>0 kJ</b>; &nbsp; ΔS = <b>0 kJ/K</b>; &nbsp; S<sub>gen</sub> = <b>0 kJ/K</b>`;
+ }else{
+  procTitle=tr(`Proceso politrópico (Pv<sup>n</sup> = constante, n = ${nDisp})`,`Polytropic process (Pv<sup>n</sup> = constant, n = ${nDisp})`);
+  relEq='P<sub>1</sub>V<sub>1</sub><sup>n</sup> = P<sub>2</sub>V<sub>2</sub><sup>n</sup>; &nbsp; T<sub>2</sub>/T<sub>1</sub> = (V<sub>2</sub>/V<sub>1</sub>)<sup>1−n</sup> = (P<sub>2</sub>/P<sub>1</sub>)<sup>(n−1)/n</sup>';
+  wDeriv=`W = ∫<sub>1</sub><sup>2</sup> (${tr('cte','const')}·V<sup>−n</sup>) dV = (P<sub>2</sub>V<sub>2</sub> − P<sub>1</sub>V<sub>1</sub>)/(1 − n) = mR(T<sub>2</sub> − T<sub>1</sub>)/(1 − n) &nbsp; (n ≠ 1)`;
+  qDeriv='Q = ΔU + W = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>) + mR(T<sub>2</sub> − T<sub>1</sub>)/(1 − n)';
+  sDeriv='ΔS = mc<sub>v</sub> ln(T<sub>2</sub>/T<sub>1</sub>) + mR ln(V<sub>2</sub>/V<sub>1</sub>)';
+  const nTerm=nVal<0?`(${nDisp})`:nDisp;
+  subBlock=`W = (${fmt(d.m,3)})(${fmt(d.R,4)})(${fmt(d.T2,2)} − ${fmt(d.T1,2)})/(1 − ${nTerm}) = <b>${fmt(d.W,4)} kJ</b><br>Q = ${fmt(d.dU,4)} + (${fmt(d.W,4)}) = <b>${fmt(d.Q,4)} kJ</b><br>ΔS = (${fmt(d.m,3)})[${fmt(d.cv,4)} ln(${fmt(d.T2,2)}/${fmt(d.T1,2)}) + ${fmt(d.R,4)} ln(${fmt(d.V2,4)}/${fmt(d.V1,4)})] = <b>${fmt(d.dS,5)} kJ/K</b>`;
+ }
+
+ return `<div class="grid-3">
+  <section class="card">
+   <h2>${tr('1. Ecuación de estado y propiedades','1. Equation of state and properties')}</h2>
+   <div class="eq">Pv = RT &nbsp; ⇔ &nbsp; PV = mRT</div>
+   <p class="small muted">${tr('Donde R = R<sub>u</sub> / M (con R<sub>u</sub> = 8,3145 kJ/(kmol·K)) es la constante particular del gas ideal.','Where R = R<sub>u</sub> / M (with R<sub>u</sub> = 8.3145 kJ/(kmol·K)) is the specific ideal-gas constant.')}</p>
+   <div class="eq">c<sub>v</sub> = R/(k − 1) &nbsp;&nbsp; c<sub>p</sub> = c<sub>v</sub> + R</div>
+   <div class="eq">ΔU + ΔE<sub>c</sub> + ΔE<sub>p</sub> = Q − W &nbsp;(ΔE<sub>c</sub> = ΔE<sub>p</sub> = 0) &nbsp;⇒&nbsp; Q = ΔU + W</div>
+   <div class="eq">ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>); &nbsp; ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>)</div>
+   <div class="eq">ΔS = mc<sub>v</sub> ln(T<sub>2</sub>/T<sub>1</sub>) + mR ln(v<sub>2</sub>/v<sub>1</sub>)</div>
+   <p class="small muted card-footer-note">${tr('Valores del gas seleccionado:','Selected gas properties:')} R = ${fmt(d.R,4)} kJ/(kg·K), k = ${kDisp}, c<sub>v</sub> = ${fmt(d.cv,4)} kJ/(kg·K), c<sub>p</sub> = ${fmt(d.cp,4)} kJ/(kg·K).</p>
+  </section>
+
+  <section class="card">
+   <h2>${tr('2. Deducción del proceso activo','2. Derivation for active process')}</h2>
+   <p><b>${procTitle}</b></p>
+   <div class="eq">${relEq}</div>
+   <div class="eq-step"><b>${tr('Trabajo de frontera (W):','Boundary work (W):')}</b><br>${wDeriv}</div>
+   <div class="eq-step"><b>${tr('Transferencia de calor (Q):','Heat transfer (Q):')}</b><br>${qDeriv}</div>
+   <div class="eq-step"><b>${tr('Cambio de entropía (ΔS) y entropía generada (S<sub>gen</sub>):','Entropy change (ΔS) & entropy generation (S<sub>gen</sub>):')}</b><br>${sDeriv}<br>S<sub>gen</sub> = ΔS − Q/T<sub>b</sub></div>
+   <p class="small"><b>${tr('Convención de signos:','Sign convention:')}</b> ${tr('Q > 0 entra al gas; W > 0 es trabajo realizado por el gas (expansión).','Q > 0 enters the gas; W > 0 is work done by the gas (expansion).')}</p>
+   <p class="small muted card-footer-note">${processInterpretation(d)}</p>
+  </section>
+
+  <section class="card">
+   <h2>${tr('3. Sustitución numérica y resultados','3. Numerical substitution & results')}</h2>
+   <div class="eq left small">${subBlock}</div>
+   <div class="table-wrap"><table>
+    <tr><th>${tr('Magnitud complementaria','Complementary quantity')}</th><th>${tr('Resultado','Result')}</th></tr>
+    <tr><td><b>ΔU</b></td><td>${fmt(d.dU,5)} kJ</td></tr>
+    <tr><td><b>ΔH</b></td><td>${fmt(d.dH,5)} kJ</td></tr>
+    <tr><td><b>S<sub>gen</sub></b></td><td>${fmt(d.Sgen,5)} kJ/K</td></tr>
+   </table></div>
+   <div class="eq small card-footer-note">V<sub>1</sub> = ${fmt(d.V1,4)} m<sup>3</sup> &nbsp;→&nbsp; V<sub>2</sub> = ${fmt(d.V2,4)} m<sup>3</sup></div>
+  </section>
+ </div>`;
+}
+
+function evalValidationStats(d){
+ const rows=[
+  ['W','W (kJ)',d.W,4],
+  ['Q','Q (kJ)',d.Q,4],
+  ['dU','ΔU (kJ)',d.dU,4],
+  ['dH','ΔH (kJ)',d.dH,4],
+  ['dS','ΔS (kJ/K)',d.dS,5],
+  ['Sgen','S<sub>gen</sub> (kJ/K)',d.Sgen,5],
+  ['P2','P₂ (kPa)',d.P2,4],
+  ['V2','V₂ (m³)',d.V2,5],
+  ['T2','T₂ (K)',d.T2,4]
+ ];
+ const tolRelPct=0.5;
+ const warnRelPct=2.5;
+ const tolAbsZero=1e-4;
+ const warnAbsZero=1e-3;
+ const minAbsFloor=1e-6;
+ let enteredCount=0,invalidCount=0,warnCount=0,badCount=0,nonZeroCount=0,maxRel=0,maxAbs=0;
+ const enriched=rows.map(([key,label,appVal,dec])=>{
+  const raw=String(VRef[key]??'').trim();
+  let absErrText='<span class="muted">—</span>';
+  let relErrText='<span class="muted">'+tr('Pendiente','Pending')+'</span>';
+  let stateText='<span class="muted">'+tr('Sin dato','No input')+'</span>';
+  let rowStatus='pending';
+  if(raw!==''){
+   const refNum=parseLocaleNumber(raw);
+   if(!Number.isFinite(refNum)){
+    invalidCount++;
+    badCount++;
+    rowStatus='bad';
+    absErrText='<span class="badge-bad">'+tr('Inválido','Invalid')+'</span>';
+    relErrText='<span class="badge-bad">—</span>';
+    stateText='<span class="badge-bad">'+tr('Entrada inválida','Invalid input')+'</span>';
+   }else if(!Number.isFinite(appVal)){
+    invalidCount++;
+    badCount++;
+    rowStatus='bad';
+    absErrText='<span class="badge-bad">—</span>';
+    relErrText='<span class="badge-bad">—</span>';
+    stateText='<span class="badge-bad">'+tr('No calculado','Not computed')+'</span>';
+   }else{
+    enteredCount++;
+    const absErr=Math.abs(appVal-refNum);
+    if(absErr>maxAbs)maxAbs=absErr;
+    absErrText=fmt(absErr,dec+1);
+    const isNearZero=Math.abs(refNum)<=1e-12||Math.abs(appVal)<=tolAbsZero;
+    if(isNearZero){
+     relErrText='<span class="muted">'+(Math.abs(refNum)<=1e-12?tr('N/A (ref = 0)','N/A (ref = 0)'):tr('N/A (|app| ≤ 10⁻⁴)','N/A (|app| ≤ 10⁻⁴)'))+'</span>';
+     if(absErr<=tolAbsZero){
+      rowStatus='ok';
+      stateText='<span class="badge-ok">'+tr('Dentro de tol. abs.','Within abs. tol.')+'</span>';
+     }else if(absErr<=warnAbsZero){
+      warnCount++;
+      rowStatus='warn';
+      stateText='<span class="badge-warn">'+tr('Advertencia (|Δ|)','Warning (|Δ|)')+'</span>';
+     }else{
+      badCount++;
+      rowStatus='bad';
+      stateText='<span class="badge-bad">'+tr('Error (fuera de tol. abs.)','Error (outside abs. tol.)')+'</span>';
+     }
+    }else{
+     nonZeroCount++;
+     const denom=Math.max(Math.abs(refNum),minAbsFloor);
+     const pct=(absErr/denom)*100;
+     if(pct>maxRel)maxRel=pct;
+     relErrText=fmt(pct,3)+' %';
+     if(pct<=tolRelPct&&absErr<=Math.max(tolAbsZero,0.01*Math.abs(refNum))){
+      rowStatus='ok';
+      stateText='<span class="badge-ok">'+tr('Correcto','Matches')+'</span>';
+     }else if(pct<=warnRelPct){
+      warnCount++;
+      rowStatus='warn';
+      stateText='<span class="badge-warn">'+tr('Advertencia','Warning')+'</span>';
+     }else{
+      badCount++;
+      rowStatus='bad';
+      stateText='<span class="badge-bad">'+tr('Error','Error')+'</span>';
+     }
+    }
+   }
+  }
+  return {key,label,appVal,dec,raw,absErrText,relErrText,stateText,rowStatus};
+ });
+ const thermoAdmissible=d.valid&&d.Sgen>=-1e-7&&d.thermalDirectionValid;
+ let statusKey='pending';
+ if(!d.valid||invalidCount>0){
+  statusKey='invalid';
+ }else if(badCount>0){
+  statusKey='discrepancy';
+ }else if(warnCount>0){
+  statusKey='warning';
+ }else if(enteredCount===0){
+  statusKey='pending';
+ }else if(enteredCount<rows.length){
+  statusKey='partial';
+ }else{
+  statusKey=thermoAdmissible?'valid':'numerical_match_inadmissible';
+ }
+ return {enriched,enteredCount,invalidCount,warnCount,badCount,nonZeroCount,maxRel,maxAbs,statusKey,thermoAdmissible,totalCount:rows.length,tolRelPct,tolAbsZero};
+}
+
+function formatValidationStatus(d,stats){
+ const {enteredCount,invalidCount,warnCount,badCount,maxRel,maxAbs,statusKey,totalCount,tolRelPct,tolAbsZero}=stats;
+ if(!d.valid){
+  return {
+   cls:'notice bad',
+   msg:d.errorReason||tr('Error de validación: los datos de entrada están fuera de dominio. Corrige las entradas antes de validar.','Validation error: input parameters are out of domain. Fix inputs before validating.')
+  };
+ }
+ // La admisibilidad física se informa independientemente del avance de la validación manual.
+ const thermoReasons=[];
+ if(d.Sgen<-1e-7)thermoReasons.push(tr('S_gen = '+fmt(d.Sgen,5)+' kJ/K < 0','S_gen = '+fmt(d.Sgen,5)+' kJ/K < 0'));
+ if(!d.thermalDirectionValid)thermoReasons.push(tr('la comprobación aproximada de dirección del calor contradice el gradiente con T_b = '+fmt(S.Tb,1)+' K','the approximate heat-direction check conflicts with the temperature gradient at T_b = '+fmt(S.Tb,1)+' K'));
+ const thermoDetail=thermoReasons.length?' '+tr('Admisibilidad física: ','Physical admissibility: ')+thermoReasons.join('; ')+'. '+tr('La coincidencia numérica no implica validez física.','A numerical match does not imply physical validity.') : '';
+ if(statusKey==='invalid'){
+  return {
+   cls:'notice bad',
+   msg:tr('Error de validación: se detectaron '+invalidCount+' entrada(s) manual(es) no numérica(s) o inválidas. Ingresa números finitos en la columna «Cálculo a mano».','Validation error: '+invalidCount+' non-numeric or invalid manual entry(ies) detected. Enter finite numbers in the “Hand calculation” column.')+thermoDetail
+  };
+ }
+ if(badCount>0){
+  return {
+   cls:'notice bad',
+   msg:tr('Error de validación: '+badCount+' magnitud(es) presentan discrepancia fuera de tolerancia (error rel. máx. '+fmt(maxRel,3)+' %; |Δ| máx. '+fmt(maxAbs,5)+'). Revisa signos, unidades absolutas (K, kPa) y ecuaciones del proceso.','Validation error: '+badCount+' quantity(ies) fall outside tolerance (max rel. error '+fmt(maxRel,3)+'%; max |Δ| '+fmt(maxAbs,5)+'). Check signs, absolute units (K, kPa), and process equations.')+thermoDetail
+  };
+ }
+ if(warnCount>0){
+  return {
+   cls:'notice warn',
+   msg:tr('Advertencia de validación: '+warnCount+' magnitud(es) muestran diferencia moderada dentro de zona de advertencia (error rel. máx. '+fmt(maxRel,3)+' %, |Δ| máx. '+fmt(maxAbs,5)+'). Revisa redondeos intermedios o constantes antes de dar por válida la comparación.','Validation warning: '+warnCount+' quantity(ies) show moderate difference in the warning band (max rel. error '+fmt(maxRel,3)+'%, max |Δ| '+fmt(maxAbs,5)+'). Check intermediate rounding or constants before treating validation as passed.')+thermoDetail
+  };
+ }
+ if(statusKey==='pending'){
+  return {
+   cls:'notice small',
+   msg:tr('Pendiente: aún no has ingresado resultados manuales. Resuelve el ejercicio en tu cuaderno e introduce las 9 magnitudes para evaluar.','Pending: no manual results entered yet. Solve the exercise on paper and enter all 9 quantities to evaluate.')+thermoDetail
+  };
+ }
+ if(statusKey==='partial'){
+  const admNote=!stats.thermoAdmissible
+   ?thermoDetail
+   :'';
+  return {
+   cls:'notice warn',
+   msg:tr('Validación parcial (sin advertencias ni errores en lo ingresado): completaste '+enteredCount+' de '+totalCount+' magnitudes. Ingresa las '+totalCount+' magnitudes para cerrar la evaluación.','Partial validation (no warnings or errors in entered items): '+enteredCount+' of '+totalCount+' quantities entered. Enter all '+totalCount+' quantities to complete evaluation.')+admNote
+  };
+ }
+ if(statusKey==='numerical_match_inadmissible'){
+  return {
+   cls:'notice warn',
+   msg:tr('Coincidencia numérica con proceso termodinámicamente inadmisible: las 9 magnitudes coinciden con el modelo dentro de tolerancia (error rel. máx. '+fmt(maxRel,3)+' %; |Δ| máx. '+fmt(maxAbs,5)+'), pero el proceso no es admisible bajo las hipótesis declaradas'+thermoDetail+'. Revisa T_b y el sentido térmico antes de validar físicamente el caso.','Numerical match with thermodynamically inadmissible process: all 9 quantities match the model within tolerance (max rel. error '+fmt(maxRel,3)+'%; max |Δ| '+fmt(maxAbs,5)+'), but the process is inadmissible under the stated assumptions'+thermoDetail+'. Check T_b and heat direction before treating the case as physically valid.')
+  };
+ }
+ return {
+  cls:'notice good',
+  msg:tr('Validación correcta (numérica y termodinámicamente admisible): las 9 magnitudes coinciden con el simulador sin advertencias ni errores (error relativo ≤ '+tolRelPct+' % o tolerancia absoluta |Δ| ≤ '+tolAbsZero+' cuando |app| ≤ 10⁻⁴ o la referencia es 0) y el proceso es compatible con las hipótesis del modelo.','Validation passed (numerically and thermodynamically admissible): all 9 quantities match the simulator with no warnings or errors (relative error ≤ '+tolRelPct+'% or absolute tolerance |Δ| ≤ '+tolAbsZero+' when |app| ≤ 10⁻⁴ or reference is 0) and the process is compatible with model assumptions.')
+ };
+}
+
+function updateValidationLive(){
+ const d=getCalc();
+ const stats=evalValidationStats(d);
+ for(const r of stats.enriched){
+  const appCell=$('valApp_'+r.key);
+  const absCell=$('valAbs_'+r.key);
+  const relCell=$('valRel_'+r.key);
+  const stCell=$('valState_'+r.key);
+  if(appCell)appCell.textContent=fmt(r.appVal,r.dec);
+  if(absCell)absCell.innerHTML=r.absErrText;
+  if(relCell)relCell.innerHTML=r.relErrText;
+  if(stCell)stCell.innerHTML=r.stateText;
+ }
+ const maxEl=$('valMaxRelText');
+ if(maxEl){
+  if(!d.valid){
+   maxEl.textContent=tr('Entradas fuera de dominio','Inputs out of domain');
+  }else if(stats.enteredCount===0){
+   maxEl.textContent=tr('Pendiente (0/9 magnitudes ingresadas)','Pending (0/9 quantities entered)');
+  }else if(stats.enteredCount<stats.totalCount){
+   maxEl.textContent=tr('Parcial ('+stats.enteredCount+'/'+stats.totalCount+' ingresadas) · |Δ| máx. '+fmt(stats.maxAbs,5),'Partial ('+stats.enteredCount+'/'+stats.totalCount+' entered) · max |Δ| '+fmt(stats.maxAbs,5));
+  }else{
+   const relPart=stats.nonZeroCount?(fmt(stats.maxRel,3)+' %'):tr('N/A (cerca de 0)','N/A (near 0)');
+   maxEl.textContent=tr('Error rel. máx.','Max rel. error')+': '+relPart+' · '+tr('|Δ| máx.','Max |Δ|')+': '+fmt(stats.maxAbs,5);
+  }
+ }
+ const banner=$('valStatusNotice');
+ if(banner){
+  const st=formatValidationStatus(d,stats);
+  banner.className=st.cls;
+  banner.textContent=st.msg;
+ }
+}
+
+function renderValStepsHtml(activePreset,tolRelPct,tolAbsZero){
+ return activePreset&&activePreset.steps
+  ?`<div class="val-steps"><b>${tr('Desarrollo a mano de referencia (4 cifras significativas):','Reference hand derivation (4 significant figures):')}</b><ol>${activePreset.steps[lang==='es'?0:1].map(st=>`<li>${st}</li>`).join('')}</ol></div>`
+  :`<div class="val-steps small"><b>${tr('Cómo realizar la validación a mano:','How to perform hand validation:')}</b><ol><li>${tr('Fija el gas ideal (R, k), la masa m, el estado inicial (P<sub>1</sub> en kPa absoluto, T<sub>1</sub> en K) y la condición final del proceso en la columna 1.','Set the ideal gas (R, k), mass m, initial state (P<sub>1</sub> in absolute kPa, T<sub>1</sub> in K), and final process condition in column 1.')}</li><li>${tr('Calcula manualmente V<sub>1</sub>, V<sub>2</sub>, T<sub>2</sub> y P<sub>2</sub> con Pv = mRT y la relación del proceso (isotérmico, isobárico, isocórico, politrópico o adiabático reversible).','Manually compute V<sub>1</sub>, V<sub>2</sub>, T<sub>2</sub>, and P<sub>2</sub> using Pv = mRT and the process relation (isothermal, isobaric, isochoric, polytropic, or reversible adiabatic).')}</li><li>${tr('Determina W (kJ), ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>), ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>), Q = ΔU + W, ΔS y S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> con sus signos y unidades (kJ y kJ/K).','Determine W (kJ), ΔU = mc<sub>v</sub>(T<sub>2</sub> − T<sub>1</sub>), ΔH = mc<sub>p</sub>(T<sub>2</sub> − T<sub>1</sub>), Q = ΔU + W, ΔS, and S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> with proper signs and units (kJ and kJ/K).')}</li><li>${tr(`Escribe tus 9 valores en «Cálculo a mano» (puedes usar coma o punto decimal). Tolerancias: error relativo ≤ ${tolRelPct} % o tolerancia absoluta |Δ| ≤ ${tolAbsZero} cuando |app| ≤ 10⁻⁴ o la referencia es 0.`,`Enter your 9 values under “Hand calculation” (comma or dot decimals accepted). Tolerances: relative error ≤ ${tolRelPct}% or absolute tolerance |Δ| ≤ ${tolAbsZero} when |app| ≤ 10⁻⁴ or reference is 0.`)}</li></ol></div>`;
+}
+
+function validation(){
+ const d=getCalc();
+ const stats=evalValidationStats(d);
+ const {enriched,enteredCount,nonZeroCount,maxRel,maxAbs,totalCount,tolRelPct,tolAbsZero}=stats;
+ const presetOpts=Object.entries(valPresets).map(([k,p])=>`<option value="${k}" ${valPreset===k?'selected':''}>${p.label[lang==='es'?0:1]}</option>`).join('');
+ const activePreset=valPresets[valPreset];
+ const stepsHtml=renderValStepsHtml(activePreset,tolRelPct,tolAbsZero);
+ const st=formatValidationStatus(d,stats);
+ const maxRelSummary=!d.valid
+  ?tr('Entradas fuera de dominio','Inputs out of domain')
+  :(enteredCount===0
+   ?tr('Pendiente (0/9 magnitudes ingresadas)','Pending (0/9 quantities entered)')
+   :(enteredCount<totalCount
+    ?tr(`Parcial (${enteredCount}/${totalCount} ingresadas) · |Δ| máx. ${fmt(maxAbs,5)}`,`Partial (${enteredCount}/${totalCount} entered) · max |Δ| ${fmt(maxAbs,5)}`)
+    :`${tr('Error rel. máx.','Max rel. error')}: ${nonZeroCount?`${fmt(maxRel,3)} %`:tr('N/A (cerca de 0)','N/A (near 0)')} · ${tr('|Δ| máx.','Max |Δ|')}: ${fmt(maxAbs,5)}`));
+
+ return `${invalidInputNotice(d,'valInvalidNotice')}<div class="val-grid">
+  <section class="card">
+   <h2>${tr('1. Datos del problema a validar','1. Problem inputs to validate')}</h2>
+   <p class="sub">${tr('Ingresa aquí los datos iniciales y finales de tu ejercicio (están sincronizados con el simulador) o carga un ejemplo guiado.','Enter the initial and final inputs of your exercise here (synced with the simulator) or load a guided example.')}</p>
+   <div class="field">
+    <label for="valPresetSelect">${tr('Modo o ejemplo','Mode or example')}</label>
+    <select id="valPresetSelect">${presetOpts}</select>
+   </div>
+   <div id="valInputsHost">${inputs('val_')}</div>
+   <div class="actions card-footer-note">
+    <button class="primary" id="goSimBtn">${tr('Ver en el simulador →','View in simulator →')}</button>
+    <span id="valPresetBtnHost">${activePreset&&activePreset.data?`<button id="fillPresetHandBtn">${tr('Cargar valores de referencia del ejemplo','Load example reference values')}</button>`:''}</span>
+    <button id="clearManualBtn">${tr('Limpiar mis valores','Clear my values')}</button>
+   </div>
+  </section>
+  <section class="card">
+   <h2>${tr('2. Contraste: cálculo a mano vs. aplicación','2. Comparison: hand calculation vs. app')}</h2>
+   <p class="sub">${tr('Resuelve el problema en tu cuaderno con los datos del recuadro 1, escribe tus resultados en la columna «Cálculo a mano» y contrasta propiedades del estado final, energía y entropía mediante diferencia absoluta, error relativo y estado.','Solve the problem on paper using the inputs from box 1, type your results in the “Hand calculation” column, and compare final-state properties, energy, and entropy using absolute difference, relative error, and status.')}</p>
+   <div id="valStepsHost">${stepsHtml}</div>
+   <div class="table-wrap">
+    <table class="val-table">
+     <thead>
+      <tr>
+       <th>${tr('Magnitud','Quantity')}</th>
+       <th>${tr('Cálculo a mano','Hand calculation')}</th>
+       <th>${tr('App (exacto)','App (exact)')}</th>
+       <th>|Δ|</th>
+       <th>${tr('Error rel.','Rel. error')}</th>
+       <th>${tr('Estado','Status')}</th>
+      </tr>
+     </thead>
+     <tbody>
+      ${enriched.map(r=>`<tr>
+       <td><b>${r.label}</b></td>
+       <td><input class="val-input" type="text" autocomplete="off" spellcheck="false" data-valref="${r.key}" value="${esc(r.raw)}" placeholder="${tr('Tu valor...','Your value...')}" aria-label="${r.key}"></td>
+       <td id="valApp_${r.key}">${fmt(r.appVal,r.dec)}</td>
+       <td id="valAbs_${r.key}">${r.absErrText}</td>
+       <td id="valRel_${r.key}">${r.relErrText}</td>
+       <td id="valState_${r.key}">${r.stateText}</td>
+      </tr>`).join('')}
+     </tbody>
+    </table>
+   </div>
+   <div id="valStatusNotice" class="${st.cls}">${st.msg}</div>
+   <div class="eq small card-footer-note">${tr('Resumen de tolerancia (error relativo ≤ 0,5 %; |Δ| ≤ 10⁻⁴ si |app| ≤ 10⁻⁴ o ref = 0):','Tolerance summary (rel. error ≤ 0.5%; |Δ| ≤ 10⁻⁴ if |app| ≤ 10⁻⁴ or ref = 0):')} <b id="valMaxRelText">${maxRelSummary}</b></div>
+  </section>
+ </div>`;
+}
+function assumptions(){
+ const gasName=esc(gases[S.gas].name[lang==='es'?0:1]);
+ return `<div class="stack-wrap">
+  <div class="grid-2">
+   <section class="card">
+    <h2>${tr('Sistema, frontera y alrededores','System, boundary and surroundings')}</h2>
+    <ul class="sys-list">
+     <li><b>${tr('Sistema (masa de control):','System (control mass):')}</b> ${tr(`Masa fija m = ${fmt(S.m,3)} kg de ${gasName} confinada dentro de la cámara.`,`Fixed mass m = ${fmt(S.m,3)} kg of ${gasName} confined inside the chamber.`)}</li>
+     <li><b>${tr('Frontera del sistema y materiales:','System boundary & materials:')}</b> ${tr('Superficie cerrada formada por la pared del cilindro (asociada a ventanas/camisas de vidrio borosilicato o cuarzo fundido para inspección visual, respaldo estructural metálico en acero/aluminio y aislamiento térmico de baja conductividad en casos adiabáticos) y la cara del émbolo metálico (rígida en procesos isocóricos con topes).','Closed surface formed by the cylinder wall (associated with borosilicate or fused-quartz viewing sleeves for visual inspection, structural metal backing in steel/aluminum, and low-conductivity thermal insulation in adiabatic cases) and the metal piston face (rigid in isochoric processes with stops).')}</li>
+     <li><b>${tr('Alrededores:','Surroundings:')}</b> ${tr('Foco térmico externo a temperatura T<sub>b</sub> y entorno mecánico que ejerce presión externa sobre el émbolo.','External thermal reservoir at temperature T<sub>b</sub> and mechanical surroundings exerting external pressure on the piston.')}</li>
+     <li><b>${tr('Interacciones en la frontera:','Boundary interactions:')}</b> ${tr('Transferencia de calor Q (nula en el caso adiabático) y trabajo de frontera móvil W = ∫<sub>1</sub><sup>2</sup> P dV.','Heat transfer Q (zero in the adiabatic case) and moving-boundary work W = ∫<sub>1</sub><sup>2</sup> P dV.')}</li>
+    </ul>
+   </section>
+   <section class="card">
+    <h2>${tr('Hipótesis y alcance del modelo','Model assumptions and scope')}</h2>
+    <ul class="clean-list">
+     <li><b>${tr('Gas ideal con c<sub>v</sub> y c<sub>p</sub> constantes:','Ideal gas with constant c<sub>v</sub> and c<sub>p</sub>:')}</b> ${tr('Cumple Pv = RT sin desviaciones de gas real, cambios de fase ni variación térmica de los calores específicos en [T<sub>1</sub>, T<sub>2</sub>].','Obeys Pv = RT without real-gas deviations, phase changes, or temperature dependence of specific heats over [T<sub>1</sub>, T<sub>2</sub>].')}</li>
+     <li><b>${tr('Proceso cuasiequilibrado sin fricción:','Frictionless quasi-equilibrium process:')}</b> ${tr('Propiedades P y T uniformes en cada estado intermedio y trabajo sin fricción mecánica entre émbolo y pared.','Uniform P and T at every intermediate state and boundary work without mechanical friction between piston and wall.')}</li>
+     <li><b>${tr('Energías macroscópicas despreciables:','Negligible macroscopic energies:')}</b> ${tr('Se desprecian variaciones de energía cinética y potencial (ΔE<sub>c</sub> = ΔE<sub>p</sub> = 0).','Changes in kinetic and potential energy are neglected (ΔE<sub>c</sub> = ΔE<sub>p</sub> = 0).')}</li>
+     <li><b>${tr('Temperatura de frontera constante:','Constant boundary temperature:')}</b> ${tr('S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> exige T<sub>b</sub> uniforme y constante; si varía durante el proceso, requiere evaluar ∫δQ/T<sub>b</sub>.','S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> requires uniform, constant T<sub>b</sub>; if it varies during the process, ∫δQ/T<sub>b</sub> must be evaluated.')}</li>
+     <li><b>${tr('Trayectoria politrópica:','Polytropic path:')}</b> ${tr('Pv<sup>n</sup> = constante describe geométricamente la trayectoria sin especificar por sí sola el mecanismo físico de transferencia de calor o disipación.','Pv<sup>n</sup> = constant geometrically describes the state path without specifying the physical heat-transfer or dissipation mechanism.')}</li>
+    </ul>
+   </section>
+  </div>
+  <section class="card">
+   <h2>${tr('Resumen comparativo de procesos en sistemas cerrados','Comparative summary of closed-system processes')}</h2>
+   <div class="table-wrap">
+    <table>
+     <thead>
+      <tr>
+       <th>${tr('Proceso','Process')}</th>
+       <th>${tr('Propiedad constante','Constant property')}</th>
+       <th>${tr('Comportamiento de la frontera','Boundary behavior')}</th>
+       <th>${tr('Trabajo de frontera (W)','Boundary work (W)')}</th>
+       <th>${tr('Balance de energía (1.ª ley)','Energy balance (1st law)')}</th>
+      </tr>
+     </thead>
+     <tbody>
+      <tr><td><b>${tr('Isotérmico','Isothermal')}</b></td><td>T = T<sub>1</sub> = T<sub>2</sub></td><td>${tr('Móvil (expansión o compresión)','Movable (expansion or compression)')}</td><td>mRT ln(V<sub>2</sub>/V<sub>1</sub>)</td><td>ΔU = 0 ⇒ Q = W</td></tr>
+      <tr><td><b>${tr('Isobárico','Isobaric')}</b></td><td>P = P<sub>1</sub> = P<sub>2</sub></td><td>${tr('Móvil a presión constante','Movable at constant pressure')}</td><td>P(V<sub>2</sub> − V<sub>1</sub>)</td><td>Q = ΔU + PΔV = ΔH</td></tr>
+      <tr><td><b>${tr('Isocórico','Isochoric')}</b></td><td>V = V<sub>1</sub> = V<sub>2</sub></td><td>${tr('Fija (émbolo apoyado en topes)','Fixed (piston resting on stops)')}</td><td>0</td><td>W = 0 ⇒ Q = ΔU</td></tr>
+      <tr><td><b>${tr('Politrópico','Polytropic')}</b></td><td>Pv<sup>n</sup> = cte</td><td>${tr('Móvil según índice n','Movable according to index n')}</td><td>(P<sub>2</sub>V<sub>2</sub> − P<sub>1</sub>V<sub>1</sub>)/(1 − n), n ≠ 1</td><td>Q = ΔU + W</td></tr>
+      <tr><td><b>${tr('Adiabático reversible','Reversible adiabatic')}</b></td><td>ΔS = 0 (Pv<sup>k</sup> = cte)</td><td>${tr('Móvil y térmicamente aislada','Movable and thermally insulated')}</td><td>m c<sub>v</sub>(T<sub>1</sub> − T<sub>2</sub>)</td><td>Q = 0 ⇒ W = −ΔU</td></tr>
+     </tbody>
+    </table>
+   </div>
+  </section>
+  <section class="card">
+   <h2>${tr('Diferencia entre hipótesis del modelo, limitaciones físicas y restricciones numéricas','Distinction between model assumptions, physical limitations, and numerical constraints')}</h2>
+   <div class="table-wrap">
+    <table>
+     <thead>
+      <tr>
+       <th>${tr('Categoría','Category')}</th>
+       <th>${tr('Alcance en TermoΔtropic v34.6.13','Scope in TermoΔtropic v34.6.13')}</th>
+       <th>${tr('Implicación práctica para el análisis','Practical implication for analysis')}</th>
+      </tr>
+     </thead>
+     <tbody>
+      <tr>
+       <td><b>${tr('Hipótesis del modelo','Model assumptions')}</b></td>
+       <td>${tr('Sistema cerrado (sin flujo másico), gas ideal, c<sub>v</sub> y c<sub>p</sub> constantes, cuasiequilibrio sin fricción, ΔE<sub>c</sub> = ΔE<sub>p</sub> = 0 y foco único a T<sub>b</sub> constante.','Closed system (no mass flow), ideal gas, constant c<sub>v</sub> and c<sub>p</sub>, frictionless quasi-equilibrium, ΔE<sub>c</sub> = ΔE<sub>p</sub> = 0, and single reservoir at constant T<sub>b</sub>.')}</td>
+       <td>${tr('Permite fórmulas analíticas cerradas para W, ΔU, ΔH, Q, ΔS y S<sub>gen</sub>; al ser sistema cerrado no hay términos de entropía por flujo másico.','Enables closed-form analytical expressions for W, ΔU, ΔH, Q, ΔS, and S<sub>gen</sub>; as a closed system there is no mass-flow entropy transfer.')}</td>
+      </tr>
+      <tr>
+       <td><b>${tr('Limitaciones físicas','Physical limitations')}</b></td>
+       <td>${tr('Gases reales a altas presiones o bajas temperaturas, variación de c<sub>p</sub>(T), procesos rápidos con irreversibilidades internas o T<sub>b</sub> variable.','Real gases at high pressure or low temperature, c<sub>p</sub>(T) variation, fast irreversible processes, or varying T<sub>b</sub>.')}</td>
+       <td>${tr('Un proceso politrópico (Pv<sup>n</sup> = cte) no es automáticamente reversible ni adiabático; Q/T<sub>b</sub> aplica solo con foco a T<sub>b</sub> constante y sentido térmico coherente.','A polytropic path (Pv<sup>n</sup> = const) is neither automatically reversible nor adiabatic; Q/T<sub>b</sub> applies only for a constant-T<sub>b</sub> reservoir with consistent heat direction.')}</td>
+      </tr>
+      <tr>
+       <td><b>${tr('Restricciones numéricas','Numerical constraints')}</b></td>
+       <td>${tr('Entradas estrictamente positivas (> 0 en K, kPa, m<sup>3</sup>, kg, R, T<sub>b</sub>), 1 &lt; k ≤ 5, |n| ≤ 10<sup>4</sup> y cotas del estado final (10<sup>−12</sup> &lt; V<sub>2</sub> &lt; 10<sup>6</sup> m<sup>3</sup>, 10<sup>−6</sup> &lt; P<sub>2</sub> &lt; 10<sup>8</sup> kPa, 10<sup>−6</sup> &lt; T<sub>2</sub> &lt; 10<sup>6</sup> K).','Strictly positive inputs (> 0 in K, kPa, m<sup>3</sup>, kg, R, T<sub>b</sub>), 1 &lt; k ≤ 5, |n| ≤ 10<sup>4</sup>, and final-state bounds (10<sup>−12</sup> &lt; V<sub>2</sub> &lt; 10<sup>6</sup> m<sup>3</sup>, 10<sup>−6</sup> &lt; P<sub>2</sub> &lt; 10<sup>8</sup> kPa, 10<sup>−6</sup> &lt; T<sub>2</sub> &lt; 10<sup>6</sup> K).')}</td>
+       <td>${tr('Evita divisiones por cero, logaritmos/potencias indefinidos o desbordamientos numéricos al explorar casos límite.','Prevents division by zero, undefined logs/powers, or numerical overflow when exploring limiting cases.')}</td>
+      </tr>
+     </tbody>
+    </table>
+   </div>
+  </section>
+  <section class="card">
+   <h2>${tr('Exploración de datos, casos particulares y validez','Data exploration, special cases & validity')}</h2>
+   <p class="sub">${tr('Puedes introducir manualmente valores muy grandes o pequeños para explorar el comportamiento del modelo. La aplicación calcula mientras las entradas permanezcan en el dominio físico y dentro de su rango numérico seguro; si una combinación produce singularidades, estados no físicos o desbordamiento, detiene el cálculo y explica el motivo.','You can manually enter very large or small values to explore model behavior. The app calculates while inputs remain in the physical domain and within its safe numerical range; if a combination produces singularities, nonphysical states, or overflow, calculation stops and explains why.')}</p>
+   <ul class="limits-grid">
+    <li><b>${tr('1. Dominio físico de las propiedades','1. Physical domain of properties')}</b>${tr('La masa m, R, las presiones absolutas, las temperaturas absolutas y los volúmenes deben ser positivos. Usa K para temperatura y kPa absolutos para presión; cero o valores negativos no representan estados admisibles en este modelo.','Mass m, R, absolute pressures, absolute temperatures, and volumes must be positive. Use K and absolute kPa; zero or negative values are not admissible states in this model.')}</li>
+    <li><b>${tr('2. Rango implementado para k','2. Implemented range for k')}</b>${tr('La aplicación admite 1 < k ≤ 5 para mantener las propiedades calculadas en su rango de implementación. El tope k ≤ 5 es una decisión numérica del simulador, no una ley universal de la termodinámica.','The app accepts 1 < k ≤ 5 to keep calculated properties within its implemented range. The k ≤ 5 cap is a numerical application choice, not a universal thermodynamic law.')}</li>
+    <li><b>${tr('3. Casos particulares del índice politrópico n','3. Polytropic-index special cases')}</b>${tr('<b>n = 0:</b> proceso isobárico (P = cte). <b>n = 1:</b> proceso isotérmico (T = cte). <b>n = k:</b> coincide con la trayectoria adiabática reversible bajo las hipótesis del modelo (Q = 0, ΔS = 0). En <b>1 < n < k</b>, durante una expansión puede disminuir T mientras entra calor; el signo de Q se obtiene del balance, no se presupone. Para n = 0 o n = 1, el dato final elegido debe permitir determinar un estado único.','<b>n = 0:</b> isobaric process (P = const). <b>n = 1:</b> isothermal process (T = const). <b>n = k:</b> matches the reversible adiabatic path under the model assumptions (Q = 0, ΔS = 0). For <b>1 < n < k</b>, during expansion T may decrease while heat enters; Q is determined from the balance, not assumed. For n = 0 or n = 1, the selected final input must determine a unique state.')}</li>
+    <li><b>${tr('4. Valores extremos y estabilidad numérica','4. Extreme values & numerical stability')}</b>${tr('El índice politrópico se limita a |n| ≤ 10<sup>4</sup>; además, el estado final debe mantenerse dentro de 10<sup>−12</sup> &lt; V<sub>2</sub> &lt; 10<sup>6</sup> m<sup>3</sup>, 10<sup>−6</sup> &lt; P<sub>2</sub> &lt; 10<sup>8</sup> kPa y 10<sup>−6</sup> &lt; T<sub>2</sub> &lt; 10<sup>6</sup> K. Estas cotas no impiden explorar valores extremos: definen hasta dónde esta implementación puede calcular de forma controlada sin subdesbordamiento ni desbordamiento numérico. Si se exceden, ajusta los datos o interpreta el caso analíticamente.','The polytropic index is limited to |n| ≤ 10<sup>4</sup>; the final state must also stay within 10<sup>−12</sup> &lt; V<sub>2</sub> &lt; 10<sup>6</sup> m<sup>3</sup>, 10<sup>−6</sup> &lt; P<sub>2</sub> &lt; 10<sup>8</sup> kPa, and 10<sup>−6</sup> &lt; T<sub>2</sub> &lt; 10<sup>6</sup> K. These bounds do not prevent extreme-value exploration: they define how far this implementation can calculate in a controlled way without numerical underflow or overflow. If exceeded, adjust the inputs or analyze the case analytically.')}</li>
+    <li><b>${tr('5. Alcance de la segunda ley','5. Second-law scope')}</b>${tr('S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> usa un foco único a T<sub>b</sub> constante. El simulador comprueba S<sub>gen</sub> ≥ 0 y estima el sentido local del calor mediante 100 tramos; esta última comprobación es aproximada. Si T<sub>b</sub> varía, se requiere ∫δQ/T<sub>b</sub>.','S<sub>gen</sub> = ΔS − Q/T<sub>b</sub> uses one reservoir at constant T<sub>b</sub>. The simulator checks S<sub>gen</sub> ≥ 0 and estimates local heat-flow direction using 100 segments; this latter check is approximate. If T<sub>b</sub> varies, use ∫δQ/T<sub>b</sub>.')}</li>
+   </ul>
+  </section>
+ </div>`;
+}
+let cachedCalc=null;
+function invalidateCalc(){cachedCalc=null}
+function getCalc(){
+ if(!cachedCalc)cachedCalc=calculate();
+ return cachedCalc;
+}
+function clearRevertNotice(inputEl){
+ if(!inputEl)return;
+ inputEl.classList.remove('reverted');
+ inputEl.removeAttribute('aria-invalid');
+ const oldDesc=inputEl.getAttribute('aria-describedby');
+ if(oldDesc)inputEl.setAttribute('aria-describedby',oldDesc.split(' ').filter(x=>x!==`${inputEl.id}_error`).join(' '));
+ const field=inputEl.closest('.field');
+ const next=field&&field.nextElementSibling;
+ if(next&&next.classList.contains('revert-hint'))next.remove();
+}
+function showRevertNotice(inputEl,wasEmpty=true){
+ clearRevertNotice(inputEl);
+ inputEl.classList.add('reverted');
+ inputEl.setAttribute('aria-invalid','true');
+ const field=inputEl.closest('.field');
+ if(field){
+  const hint=document.createElement('div');
+  hint.className='revert-hint';
+  hint.id=`${inputEl.id}_error`;
+  hint.setAttribute('role','alert');
+  const desc=inputEl.getAttribute('aria-describedby');
+  inputEl.setAttribute('aria-describedby',[desc,hint.id].filter(Boolean).join(' '));
+  hint.textContent=wasEmpty
+   ?tr('Campo vacío: se restauró el valor anterior válido.','Empty field: previous valid value restored.')
+   :tr('Entrada no numérica: se restauró el valor anterior válido.','Non-numeric entry: previous valid value restored.');
+  field.insertAdjacentElement('afterend',hint);
+  setTimeout(()=>clearRevertNotice(inputEl),3500);
+ }
+}
+let mountedTab=null,mountedFormSig='';
+function render(forceFull=false){
+ nav();
+ syncThemeBtn();
+ const d=getCalc(),app=$('app'),sig=formSignature();
+ if(tab===4){
+  stopMoleculeLoop();
+  app.innerHTML=assumptions();
+  mountedTab=4;mountedFormSig='';
+  return;
+ }
+ if(tab===0){
+  if(forceFull||mountedTab!==0||!$('simInputsHost')){
+   app.innerHTML=overview(d);
+   mountedTab=0;
+   mountedFormSig=sig;
+  }else{
+   if(mountedFormSig!==sig){
+    $('simInputsHost').innerHTML=inputs();
+    mountedFormSig=sig;
+   }
+   const toggleIds=['simStatesCard','simMidCol','simRightCol'];
+   syncInvalidInputNotice(d,'simInvalidNotice');
+   const dashboard=$('simDashboard');
+   if(dashboard)dashboard.classList.toggle('dash-layout-invalid',!d.valid);
+   if(!d.valid){
+    for(const cid of toggleIds){const el=$(cid);if(el)el.classList.add('hidden')}
+   }else{
+    for(const cid of toggleIds){const el=$(cid);if(el)el.classList.remove('hidden')}
+    const stHost=$('simStatesHost'),pisHost=$('simPistonHost'),sysHost=$('simSystemHost'),l1Host=$('simLaw1Host'),l2Host=$('simLaw2Host');
+    if(stHost)stHost.innerHTML=stateComparison(d);
+    if(pisHost)pisHost.innerHTML=piston(d,simProgress);
+    if(sysHost)sysHost.innerHTML=renderSystemCardBody(d);
+    if(l1Host)l1Host.innerHTML=renderLaw1CardBody(d);
+    if(l2Host)l2Host.innerHTML=renderLaw2CardBody(d);
+    const seek=$('simSeek');
+    if(seek)seek.value=String(Math.round(simProgress*100));
+    updateSimPctLabel(Math.round(simProgress*100));
+   }
+  }
+  if(d.valid)startMoleculeLoop();
+  else stopMoleculeLoop();
+  return;
+ }
+ if(tab===3){
+  stopMoleculeLoop();
+  if(forceFull||mountedTab!==3||!$('valInputsHost')){
+   app.innerHTML=validation();
+   mountedTab=3;
+   mountedFormSig=sig;
+  }else{
+   if(mountedFormSig!==sig){
+    $('valInputsHost').innerHTML=inputs('val_');
+    mountedFormSig=sig;
+   }
+   syncInvalidInputNotice(d,'valInvalidNotice');
+   const presetSel=$('valPresetSelect');
+   if(presetSel&&presetSel.value!==valPreset)presetSel.value=valPreset;
+   const activePreset=valPresets[valPreset];
+   const btnHost=$('valPresetBtnHost');
+   if(btnHost)btnHost.innerHTML=activePreset&&activePreset.data?`<button id="fillPresetHandBtn">${tr('Cargar valores de referencia del ejemplo','Load example reference values')}</button>`:'';
+   const stepsHost=$('valStepsHost');
+   if(stepsHost)stepsHost.innerHTML=renderValStepsHtml(activePreset,0.5,1e-4);
+   updateValidationLive();
+  }
+  return;
+ }
+ // Pestañas 1 (Diagramas) y 2 (Ecuaciones)
+ stopMoleculeLoop();
+ if(!d.valid){
+  if(forceFull||mountedTab!==tab||!$('errInputsHost')){
+   app.innerHTML=`<div class="dash-layout dash-layout-invalid"><div class="dash-col">${renderModelInputsCard(d,'errInvalidNotice','errInputsHost')}</div></div>`;
+   mountedTab=tab;
+   mountedFormSig=sig;
+  }else{
+   syncInvalidInputNotice(d,'errInvalidNotice');
+   if(mountedFormSig!==sig){
+    $('errInputsHost').innerHTML=inputs();
+    mountedFormSig=sig;
+   }
+  }
+  return;
+ }
+ app.innerHTML=tab===1?diagrams(d):equations(d);
+ mountedTab=tab;
+ mountedFormSig='';
+ syncSimControlButtons();
+}
+function syncSimControlButtons(){
+ const playBtn=$('playSim'),pauseBtn=$('pauseSim');
+ const running=simRaf!==null;
+ const pausedMid=!running&&simProgress>0&&simProgress<1;
+ if(playBtn){
+  playBtn.setAttribute('aria-pressed',String(running));
+  playBtn.title=running?tr('Simulación en curso','Simulation running'):tr('Iniciar o reanudar simulación','Start or resume simulation');
+ }
+ if(pauseBtn){
+  pauseBtn.setAttribute('aria-pressed',String(pausedMid));
+  pauseBtn.title=pausedMid?tr('Simulación en pausa','Simulation paused'):tr('Pausar simulación','Pause simulation');
+ }
+}
+function pauseSimulation(){if(simRaf!==null){cancelAnimationFrame(simRaf);simRaf=null}syncSimControlButtons()}
+function updateSimPctLabel(pct){
+ document.querySelectorAll('[data-sim-pct]').forEach(el=>{el.textContent=`${pct}%`});
+}
+function syncAllVisuals(d,x){
+ updatePistonVisuals(d,x);
+ updateDiagramCharts(d,x);
+ const pct=Math.round(x*100);
+ const seek=$('simSeek');
+ if(seek)seek.value=String(pct);
+ updateSimPctLabel(pct);
+ syncSimControlButtons();
+}
+function runSimulation(){
+ pauseSimulation();
+ if(simProgress>=1)simProgress=0;
+ const d=getCalc();
+ const start=performance.now(),from=simProgress;
+ function frame(now){
+  simProgress=Math.min(1,from+(now-start)/4200);
+  if(simProgress<1){
+   syncAllVisuals(d,simProgress);
+   simRaf=requestAnimationFrame(frame);
+  }else{
+   simRaf=null;
+   syncAllVisuals(d,simProgress);
+  }
+ }
+ simRaf=requestAnimationFrame(frame);
+ syncAllVisuals(d,simProgress);
+}
+
+document.addEventListener('input',e=>{
+ if(e.target.dataset.key)clearRevertNotice(e.target);
+ const vkey=e.target.dataset.valref;
+ if(vkey){
+  VRef[vkey]=e.target.value;
+  updateValidationLive();
+  return;
+ }
+ if(e.target.id==='simSeek'){
+  pauseSimulation();
+  const pct=Number(e.target.value);
+  simProgress=pct/100;
+  updateSimPctLabel(pct);
+  syncAllVisuals(getCalc(),simProgress);
+ }
+});
+
+document.addEventListener('change',e=>{
+ const key=e.target.dataset.key;
+ if(key){
+  const isNumericField=numericInputKeys.has(key);
+  if(isNumericField){
+   const rawStr=String(e.target.value??'').trim();
+   const parsed=parseLocaleNumber(rawStr);
+   if(!Number.isFinite(parsed)){
+    e.target.value=String(S[key]);
+    showRevertNotice(e.target,rawStr==='');
+    return;
+   }
+   clearRevertNotice(e.target);
+   pauseSimulation();
+   S[key]=parsed;
+  }else{
+   clearRevertNotice(e.target);
+   pauseSimulation();
+   S[key]=e.target.value;
+  }
+  if(key==='gas'&&S.gas!=='custom'){S.R=gases[S.gas].R;S.k=gases[S.gas].k}
+  if(key==='process'||key==='endBy'||key==='n'){
+   const prevEnd=S.endBy;
+   const allowed=getAllowedEndOptions(S.process,Number(S.n));
+   const nextEnd=allowed.includes(S.endBy)?S.endBy:allowed[0];
+   S.endBy=nextEnd;
+   if(key==='process'||key==='endBy'||nextEnd!==prevEnd){
+    const V1=S.m*S.R*S.T1/S.P1;
+    if(nextEnd==='V'&&V1>0&&Math.abs(S.V2-V1)/V1<1e-4){
+     S.V2=Number((V1*2).toPrecision(5));
+    }else if(nextEnd==='P'&&S.P1>0&&Math.abs(S.P2-S.P1)/S.P1<1e-4){
+     S.P2=Number((S.P1*(S.process==='V'?1.5:0.5)).toPrecision(5));
+    }else if(nextEnd==='T'&&S.T1>0&&Math.abs(S.T2-S.T1)/S.T1<1e-4){
+     S.T2=Number((S.T1*1.5).toPrecision(5));
+    }
+   }
+  }
+  if(tab===3)valPreset='custom';
+  simProgress=0;
+  invalidateCalc();
+  render(false);
+  return;
+ }
+ if(e.target.id==='valPresetSelect'){
+  pauseSimulation();
+  valPreset=e.target.value;
+  const preset=valPresets[valPreset];
+  if(preset&&preset.data){
+   Object.assign(S,preset.data);
+  }
+  Object.keys(VRef).forEach(k=>VRef[k]='');
+  simProgress=0;
+  invalidateCalc();
+  render(true);
+  return;
+ }
+ if(e.target.id==='simSeek'){
+  pauseSimulation();
+  simProgress=Number(e.target.value)/100;
+  syncAllVisuals(getCalc(),simProgress);
+ }
+});
+
+document.addEventListener('keydown',e=>{
+ const current=e.target.closest('#nav [role="tab"]');
+ if(!current)return;
+ const keys=['ArrowRight','ArrowLeft','Home','End'];
+ if(!keys.includes(e.key))return;
+ e.preventDefault();
+ const tabs=[...document.querySelectorAll('#nav [role="tab"]')];
+ const index=tabs.indexOf(current);
+ const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:e.key==='ArrowRight'?(index+1)%tabs.length:(index-1+tabs.length)%tabs.length;
+ tabs[next].focus();
+ tabs[next].click();
+});
+
+function switchToTab(nextTab,fromInlineLink=false){
+ pauseSimulation();
+ tab=nextTab;
+ render(true);
+ syncSimControlButtons();
+ if(fromInlineLink){
+  const activeNavTab=$(`app-tab-${tab}`);
+  if(activeNavTab)activeNavTab.focus({preventScroll:true});
+  if(window.scrollY>80)window.scrollTo({top:0,behavior:'smooth'});
+ }
+}
+document.addEventListener('click',e=>{
+ const tabBtn=e.target.closest('[data-tab]');
+ if(tabBtn){const isInline=!tabBtn.closest('#nav');switchToTab(Number(tabBtn.dataset.tab),isInline);return}
+ if(e.target.id==='langBtn'){lang=lang==='es'?'en':'es';document.documentElement.lang=lang;document.title=tr('TermoΔtropic — Simulador termodinámico','TermoΔtropic — Thermodynamic simulator');$('nav').setAttribute('aria-label',tr('Secciones','Sections'));$('langBtn').textContent=lang==='es'?'English':'Español';$('subtitle').textContent=tr('Simulador de un sistema cerrado: cilindro-émbolo con gas ideal','Closed-system simulator: piston-cylinder with ideal gas');invalidateCalc();render(true);syncSimControlButtons()}
+ if(e.target.id==='themeBtn'){theme=theme==='light'?'dark':'light';document.documentElement.dataset.theme=theme;syncThemeBtn()}
+ if(e.target.id==='playSim'){runSimulation()}
+ if(e.target.id==='pauseSim'){pauseSimulation()}
+ if(e.target.id==='resetSim'){pauseSimulation();simProgress=0;syncAllVisuals(getCalc(),0)}
+
+ if(e.target.id==='resetDefaultsBtn'){pauseSimulation();Object.assign(S,defaultState());simProgress=0;invalidateCalc();render(true);syncSimControlButtons()}
+ if(e.target.id==='fillPresetHandBtn'){const p=valPresets[valPreset];if(p&&p.data){Object.assign(VRef,p.hand,{P2:String(p.data.P2),V2:String(p.data.V2),T2:String(p.data.T2)});render(true)}}
+ if(e.target.id==='clearManualBtn'){Object.keys(VRef).forEach(k=>VRef[k]='');render(true)}
+ if(e.target.id==='goSimBtn'){switchToTab(0,true)}
+});
+render(true);
+</script>
+</body></html>
